@@ -172,11 +172,11 @@ Some problems show only when the page changes: a tab is switched, a menu opens, 
 
 **Save** keeps all the states as one note. Each has its own comment, selection, screenshots and edits on the page. While you bring the page to another state, it shows no edits. Recordings and attached files belong to the whole note.
 
-**What changed** lists how the page differs from the previous state: which visible elements appeared, went away, moved, changed size or got another text, class or ARIA state. The agent gets the same list. It holds up to 40 changes and doesn’t look inside web components, frames and drawings. If the previous page is no longer known, for example because the editor was closed in between, there is no list.
+**What changed** lists how the page differs from the previous state: which visible elements appeared, went away, moved, changed size or got another text, class or state, such as `aria-expanded` or `disabled`. The agent gets the same list. It holds up to 40 changes and doesn’t look inside web components, frames and drawings. If the previous page is no longer known, for example because the editor was closed in between, there is no list.
 
 Of your actions, Pinpeck keeps clicks, keys such as Enter, new addresses without the values of their parameters, and the names of the fields you typed in. It doesn’t keep the text you type. If the page then shows that text, it is on the screenshot and in the list like any other words of the page.
 
-A mask covers a name in its own state and in the actions and changes that lead to the next one. If the name is still on the page there, mask it on that screenshot too.
+A mask covers the label and texts of an element in its own state and in the actions and changes that lead to the next one. If they are still on the page there, mask them on that screenshot too.
 
 All states come from one loaded page. If the site loads another page in between, the states you have stay in the draft of the first address. The motion of an animation isn’t recorded.
 
