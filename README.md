@@ -61,7 +61,7 @@ You need Windows x64, Google Chrome 141 or newer, and PowerShell 5.1 or 7. Node.
 
 ### From source
 
-On Linux the build and the unit tests pass, but nobody has tried the editor in a browser there. macOS is not tested. You need Git, Node.js 24, pnpm and Chrome 141 or newer.
+For Linux, macOS and development. So far the editor has been tried in a browser only on Windows. You need Git, Node.js 24, pnpm and Chrome 141 or newer.
 
 ```sh
 git clone https://github.com/Muratovnik/pinpeck.git
@@ -89,7 +89,7 @@ claude mcp add -s user pinpeck -- "$env:LOCALAPPDATA\Pinpeck\current\node.exe" "
 codex mcp add pinpeck -- "$env:LOCALAPPDATA\Pinpeck\current\node.exe" "$env:LOCALAPPDATA\Pinpeck\current\server.mjs" mcp
 ```
 
-**Another client** that starts local MCP servers over `stdio`. This prints an entry in the common `mcpServers` format, with the paths on your computer:
+**Another client** that starts local MCP servers over `stdio`. This prints an entry in the `mcpServers` format, with the paths on your computer:
 
 ```powershell
 $dir = "$env:LOCALAPPDATA\Pinpeck\current"
@@ -107,7 +107,7 @@ Then start a new session of the agent. [More about agents and the MCP tools](doc
 
 ## Your first note
 
-1. Open a page of your project, for example `http://localhost:3000`. Click the Pinpeck icon or press **Alt+Shift+Q**. Chrome keeps the icons of new extensions in the **Extensions** menu (the puzzle piece), where you can pin it.
+1. Open a page of your project, for example `http://localhost:3000`. Click the Pinpeck icon or press **Alt+Shift+Q**. Chrome keeps the icons of new extensions in the **Extensions** menu (the puzzle piece). The editor opens in a window over the page. To dock it as in the pictures, choose **Settings → Editor placement → Right**.
 2. Click an element and type what should change. Ctrl+click adds more elements. Screenshots are off at first: to add them, choose **Both** under **Screenshots**.
 3. Look through **Agent preview** in the panel, then click **Save** or press **Ctrl+Enter**.
 4. In an agent session opened in your project, ask with the address of the page:
@@ -122,20 +122,15 @@ The agent finds the note with `list_notes` and opens it with `read_note`. When i
 
 Notes and screenshots stay in a database on your computer. Pinpeck has no account and no server on the internet. An agent gets a note when it asks for it, and an agent with a cloud model sends what it reads to that model.
 
-The agent gets your comment, the elements and the page title, and the screenshots on request. Email addresses, links, phone numbers and code-like strings in page texts are replaced with `…`. The page address is sent in full, with its parameters. Pinpeck doesn’t recognize names or postal addresses, and a screenshot shows whatever was on the screen. Cover private parts of it with a mask.
+The agent gets your comment, the elements, the page title and the page address with its parameters, and the screenshots on request. Email addresses, links, phone numbers and code-like strings in page texts are replaced with `…`. Pinpeck doesn’t recognize names or postal addresses, and a screenshot shows whatever was on the screen.
 
-**Notes can hold personal data.** Check **Agent preview** and the screenshots before you save. [What is sent, hidden and stored](docs/privacy.md)
+**Notes can hold personal data.** Before you save, check **Agent preview** and cover private parts of the screenshots with a mask. [What is sent, hidden and stored](docs/privacy.md)
 
 ## Limits
 
-- The editor is tested on Windows x64 only. On Linux only the build and the unit tests have been run, on macOS nothing yet.
-- The extension isn’t in the Chrome Web Store. You load it as an unpacked extension.
+- The extension isn’t in the Chrome Web Store, and Pinpeck doesn’t tell you about new versions. Subscribe to them on GitHub with **Watch → Custom → Releases**.
 - Pinpeck works on HTTP and HTTPS pages, not on local files or Chrome’s own pages.
 - Figma doesn’t document its clipboard format. A Figma update can break copying until Pinpeck is updated.
-
-## Documentation
-
-[Guide to the editor](docs/guide.md) · [Agents and MCP tools](docs/agents.md) · [Privacy and storage](docs/privacy.md) · [Windows package](docs/windows.md)
 
 ## Contributing
 

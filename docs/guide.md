@@ -134,7 +134,7 @@ To change the comments of a saved note, open **Notes**, click **Edit** and then 
 
 ### Cover private details
 
-Choose the mask in **Markup** and drag over the place. It covers both screenshots and copies of the masked objects. If it touches a selected element, the agent gets only the tag of that element with its classes and test IDs, without its name, texts and links.
+Choose the mask in **Markup** and drag over the place. It covers both screenshots and copies of the masked objects. If it touches a selected element, the agent doesn’t get the label, texts and links of that element. It still gets the tag with its classes, `id`, `name` and test IDs.
 
 A mask doesn’t change the comment, the page title and address, selectors and styles. [Check them separately](privacy.md#what-a-mask-hides).
 

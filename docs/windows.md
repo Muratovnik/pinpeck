@@ -36,7 +36,9 @@ While the editor is closed, the number on the icon can be out of date. Open Pinp
 
 ## Update
 
-Run the install command again, or the new `install.ps1`. You don’t have to close Chrome, MCP clients or the server: they work with the version they started with until you restart them.
+Pinpeck doesn’t check for new versions. To hear about them, choose **Watch → Custom → Releases** on [GitHub](https://github.com/Muratovnik/pinpeck).
+
+To update, run the install command again, or the new `install.ps1`. You don’t have to close Chrome, MCP clients or the server: they work with the version they started with until you restart them.
 
 Then close the Pinpeck editors. Within about a minute the extension loads the new files itself. Keep **Developer mode** on, or Chrome turns the extension off when it reloads. Restart the MCP clients when it suits you.
 

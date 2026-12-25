@@ -16,17 +16,20 @@ Pinpeck has no account and no server on the internet. Notes stay on your compute
 
 ## What an agent gets
 
-| Part of a note                             | How it is sent                                                                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Your comment and numbered comments         | As you wrote them                                                                                                         |
-| Recordings and their text                  | The text with the note, the sound on request                                                                              |
-| Attached pictures and Figma layers         | On request, as they are, with the texts of the layers                                                                     |
-| Screenshots                                | On request, with your drawings and masks. Everything else on the screen is visible                                        |
-| Page address                               | **In full, with its parameters**                                                                                          |
-| Page title, labels and texts of elements   | [With some parts hidden](#what-pinpeck-hides-by-itself)                                                                   |
-| Selectors, `id`, `name`, test IDs, classes | As the page has them, unless a value looks like a random code. An `id` such as `ivan-petrov` is sent                      |
-| Styles                                     | Computed values and CSS variables, except variables whose names mention a token, secret, password, key or user            |
-| Actions between the states of a note       | Clicks, keys such as Enter, addresses without the values of parameters and names of fields. What you typed isn’t recorded |
+| Part of a note                             | How it is sent                                                                                                                                                                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your comment and numbered comments         | As you wrote them                                                                                                                                                                                                             |
+| Recordings and their text                  | The text with the note, the sound on request                                                                                                                                                                                  |
+| Attached pictures and Figma layers         | On request, as they are, with the texts of the layers                                                                                                                                                                         |
+| Screenshots                                | On request, with your drawings and masks. Everything else on the screen is visible                                                                                                                                            |
+| Page address                               | **In full, with its parameters**                                                                                                                                                                                              |
+| Page title, labels and texts of elements   | [With some parts hidden](#what-pinpeck-hides-by-itself)                                                                                                                                                                       |
+| Edits on the page                          | The styles, the new place and the text you typed. What Pinpeck hides in the replaced text stays hidden in yours. The replaced text comes [with some parts hidden](#what-pinpeck-hides-by-itself), and under a mask not at all |
+| Selectors, `id`, `name`, test IDs, classes | As the page has them, unless a value looks like a random code. An `id` such as `ivan-petrov` is sent                                                                                                                          |
+| Component files                            | On a development build, paths inside the project, for example `src/cards/TaskCard.vue`. The folders above it aren’t sent                                                                                                      |
+| Styles                                     | Computed values and CSS variables, except variables whose names mention a token, secret, password, key or user                                                                                                                |
+| Actions between the states of a note       | Clicks, keys such as Enter, addresses without the values of parameters and names of fields. What you typed isn’t recorded                                                                                                     |
+| Changes between the states of a note       | Elements that appeared, went away or changed, with their texts, classes and ARIA states, [with some parts hidden](#what-pinpeck-hides-by-itself)                                                                              |
 
 Of the attributes of elements, a note can hold `class`, `id`, `name`, `type`, `role`, `placeholder`, `alt`, `title`, `aria-label`, `href`, `src`, test IDs (`data-testid`, `data-test`, `data-cy`), `data-id`, `data-key`, `data-slot`, `data-component` and ARIA states. Pinpeck doesn’t send others, the values of form fields or inline styles. If the page shows a typed text as its own, that text is on the screenshot and can be in the list of changes.
 
@@ -34,7 +37,7 @@ Any program that runs under your account can read the notes, as an MCP client do
 
 ## What Pinpeck hides by itself
 
-In the HTML and labels of elements, the page title and the text that **Copy note** copies, `…` stands in place of
+In the HTML and labels of elements, the replaced texts, the actions and changes between states, the page title and the text that **Copy note** copies, `…` stands in place of
 
 - email addresses and links;
 - phone numbers, also with spaces, brackets, hyphens and dashes;
@@ -53,7 +56,11 @@ The note on your computer keeps the page title and labels as they were, because 
 
 ## What a mask hides
 
-A mask covers a place on both screenshots and on copies of the masked objects. If it touches a selected element, the agent gets the tag of that element with its classes and test IDs, but not its name, texts and links. The name stays in the note on your computer. Pinpeck shows which elements are affected. A saved note holds the cropped screenshot with the mask applied, not the original picture.
+A mask covers a place on both screenshots and on copies of the masked objects. If it touches a selected element, the agent doesn’t get the label, texts and links of that element. The label stays in the note on your computer. Pinpeck shows which elements are affected.
+
+The agent still gets the tag of such an element with its classes, `id`, `name`, test IDs and the other attributes listed above, except `placeholder`, `alt`, `title`, `aria-label`, `href` and `src`. The selector, the styles and the component files stay in the note too. If an `id` says too much, for example `ivan-petrov`, clear the checkbox of the element under **Elements** to leave it out of the note.
+
+A saved note holds the cropped screenshot with the mask applied, not the original picture.
 
 A mask doesn’t change
 
@@ -68,7 +75,7 @@ Cropping changes only the detail. The viewport screenshot stays whole.
 
 **In the tab.** Unsaved drawings, numbered comments and masks. A reload loses them.
 
-**In the browser profile.** Drafts, notes that wait for the local server, and copies of notes. Once a day Pinpeck removes the copies that haven’t changed for seven days. It also removes the copies of notes deleted on the server when you open the list. Drafts and waiting notes stay. The speech model is here too if you turned it on.
+**In the browser profile.** Drafts, notes that wait for the local service, and copies of notes. Once a day Pinpeck removes the copies that haven’t changed for seven days. When you open the list, it also removes the copies of notes that are no longer in the database. Drafts and waiting notes stay. The speech model is here too if you turned it on.
 
 **On the computer.** Saved notes, screenshots, recordings and attachments are in an SQLite database, `notes.sqlite` in the `.pinpeck` folder of your user folder. To find a row or card among similar ones, a note also keeps checksums of its texts and those of its neighbors. Agents don’t get them, and a note with a masked screenshot has none.
 

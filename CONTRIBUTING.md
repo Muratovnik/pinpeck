@@ -6,7 +6,7 @@ For a larger change, open an issue before you write the code.
 
 ## Set up
 
-You need Git, Node.js 24 and pnpm. Development happens on Windows. On Linux the build and the unit tests have been run so far, on macOS nothing.
+You need Git, Node.js 24 and pnpm. Development happens on Windows. CI also builds the project and runs the unit tests on Linux and macOS.
 
 ```sh
 git clone https://github.com/Muratovnik/pinpeck.git

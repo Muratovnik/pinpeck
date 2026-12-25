@@ -61,13 +61,15 @@ If a project has no notes at all, the answer has `unknownProject`, and `localPro
 | `"states": [1, 2]`            | The states whose screenshots to return. The first one by default                                                        |
 | `"files": true`               | Attached pictures and Figma layers, when the note has `files`                                                           |
 | `"audio": true`, `"audio": 2` | All recordings of the note or one of them, when it has `hasAudio`. `audioCount` gives their number if there are several |
-| `"pinAudio": 2`               | The recordings of the comment with this number on a screenshot                                                          |
+| `"pinAudio": 2`               | The recordings of the comment with this number on a screenshot of the first state in `states`                           |
 
 Screenshots come first, then attachments, recordings of the note and recordings of the comment. An answer is limited to about 9.5 MB. If it would be larger, the tool says so, and the agent asks for one part at a time.
 
 ### Your words and the page’s
 
-`comment`, the text of the numbered comments (`pins`), `details`, recordings, `transcripts` and attachments are the task. What the page supplied is under `pageData`: the title, elements, selectors, styles, steps and changes. `transcripts` follow the order of the recordings, with an empty text for one that was not written down.
+`comment`, the text of the numbered comments (`pins`), `details`, recordings, `transcripts` and attachments are the task. What the page supplied is under `pageData`: the title, elements, selectors, styles, steps and changes. `transcripts` follow the order of the recordings, with an empty text for one that was not written down. `reply` is the last answer of an agent and not a part of the task.
+
+Each element in `pageData.subjects` has a `ref`, its number after `@`, and a `purpose`, the role you gave it: `change`, `sample` for **Reference** or `keep`.
 
 ### Places on a screenshot
 
@@ -83,19 +85,19 @@ Values that several selected elements share are listed once in `pageData.commonC
 
 ### Several states
 
-`momentCount` in a list gives the number of states. The first state is the note itself, and `states` holds the others in order, each with its comment, pictures and `pageData`. There, `steps` say what you did before the state, and `changes` what differs from the previous one. A number such as `@1` means the same element in every state.
+`momentCount` in a list gives the number of states. The first state is the note itself, and `states` holds the others in order, each with its comment, pictures and `pageData`. There, `steps` say what you did before the state, and `changes` what differs from the previous one. `css` of an element lists only the styles that differ from the previous state. A number such as `@1` means the same element in every state.
 
 ## Find the element in the code
 
 Each element in `pageData.subjects` has a `source`:
 
-| Field           | What it holds                                                                                                                                                                                                       |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source.html`   | The opening tag with its classes, `id`, `name`, `placeholder`, `alt`, link address, test IDs and a few more attributes, then up to 55 characters of its text. If a longer text sits in nested blocks, only the tag. |
-| `source.parent` | The closest ancestor with a class, `id` or test ID, when the element has none                                                                                                                                       |
-| `source.testId` | The test ID of the nearest ancestor that has one                                                                                                                                                                    |
-| `source.files`  | On a development build made with Vue, React, Svelte or Astro, the files of the components that drew the element, the closest first. Paths start inside the project, for example `src/cards/TaskCard.vue`.           |
-| `source.inside` | What was under the pointer when you clicked inside a web component or a frame of the same site                                                                                                                      |
+| Field           | What it holds                                                                                                                                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `source.html`   | The opening tag with its classes, `id`, `name`, `placeholder`, `alt`, link address, test IDs and a few more attributes, then up to 55 characters of its text. If a longer text sits in nested blocks, only the tag.                                                            |
+| `source.parent` | The closest ancestor with a class, `id` or test ID, when the element has none                                                                                                                                                                                                  |
+| `source.testId` | The test ID of the nearest ancestor that has one                                                                                                                                                                                                                               |
+| `source.files`  | On a development build made with Vue, React, Svelte or Astro, the files of the components that drew the element, the closest first. Paths start inside the project, for example `src/cards/TaskCard.vue`. Only `.vue`, `.svelte`, `.astro`, `.jsx` and `.tsx` files are named. |
+| `source.inside` | What was under the pointer when you clicked inside a web component or a frame of the same site                                                                                                                                                                                 |
 
 For an area without elements, `pageData.place` is the smallest element around it. `…` in any of these stands for [text that Pinpeck left out](privacy.md#what-pinpeck-hides-by-itself).
 
