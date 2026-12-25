@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Waymark</title>
+    <!-- The made-up site of the README pictures. `?ru` shows it in Russian; `pnpm pictures` takes them. -->
+    <style>
+      body {
+        margin: 0;
+        background: #fafaf5;
+        color: #17241f;
+        font:
+          14px/21px 'Segoe UI',
+          system-ui,
+          sans-serif;
+      }
+      header,
+      main {
+        width: 876px;
+        margin-left: 36px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        height: 75px;
+        border-bottom: 1px solid #dfe3dc;
+      }
+      header strong {
+        flex: 1;
+        font-size: 23px;
+        font-weight: 500;
+      }
+      header .mark {
+        width: 27px;
+        margin-right: 10px;
+        fill: #24735a;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+      }
+      nav a {
+        color: #53605a;
+        text-decoration: none;
+      }
+      nav a:first-child {
+        color: #17241f;
+        font-weight: 700;
+      }
+      nav button {
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 50%;
+        background: #dfeae0;
+        color: #17241f;
+      }
+      .title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 46px 0 35px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 35px;
+        font-weight: 500;
+        line-height: 38px;
+      }
+      .title button {
+        height: 37px;
+        padding: 0 14px;
+        border: 1px solid #d9ddd6;
+        border-radius: 11px;
+        background: white;
+        color: #34413b;
+        font: inherit;
+      }
+      .trails {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      article {
+        position: relative;
+        box-sizing: border-box;
+        height: 440px;
+        padding: 0 21px;
+        border-radius: 17px;
+        background: white;
+        box-shadow: 0 1px 4px #17241f26;
+        overflow: hidden;
+      }
+      article > svg {
+        display: block;
+        width: 280px;
+        height: 171px;
+        margin: 0 -21px 24px;
+      }
+      .level {
+        position: absolute;
+        left: 15px;
+        top: 15px;
+        padding: 0 11px;
+        border-radius: 13px;
+        background: #fffffff2;
+        font-size: 13px;
+        line-height: 26px;
+      }
+      h2 {
+        margin: 0 0 5px;
+        font-size: 22px;
+        font-weight: 500;
+        line-height: 30px;
+      }
+      article p {
+        max-width: 228px;
+        margin: 0;
+        color: #68736e;
+      }
+      article .length {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 15px;
+        color: #45524c;
+        font-size: 13px;
+      }
+      .length svg {
+        width: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+      }
+      article a {
+        display: block;
+        margin-top: 24px;
+        border-radius: 9px;
+        background: #23594b;
+        color: white;
+        font-weight: 600;
+        line-height: 43px;
+        text-align: center;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <path id="spruce" d="M0 0 42 85H26L57 150H38L72 222H-72L-38 150H-57L-26 85H-42z" />
+      <path
+        id="route"
+        d="M9 5h8a3.5 3.5 0 0 1 0 7H7a3.5 3.5 0 0 0 0 7h8M6 2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M18 16.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5"
+      />
+    </svg>
+    <header>
+      <svg class="mark" viewBox="0 0 27 17" aria-hidden="true"><path d="M0 17 9 0 14 8 18 2 27 17z" /></svg>
+      <strong>Waymark</strong>
+      <nav>
+        <a href="#explore" data-text="explore"></a>
+        <a href="#mine" data-text="mine"></a>
+        <a href="#map" data-text="map"></a>
+        <button type="button" data-label="saved">♡</button>
+      </nav>
+    </header>
+    <main>
+      <div class="title">
+        <h1 data-text="title"></h1>
+        <button type="button"><span data-text="filters"></span> ☰</button>
+      </div>
+      <div class="trails">
+        <article>
+          <svg viewBox="4 4 1204 738" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path fill="#c6ddd3" d="M0 0H1212V748H0z" />
+            <circle cx="817" cy="202" r="105" fill="#ffedbb" />
+            <path
+              fill="#90b2ab"
+              d="M0 340 70 320 165 246 228 268 375 163 455 218 505 194 782 376 935 274 1000 298 1145 199 1212 262V748H0z"
+            />
+            <g fill="none" stroke="#3f5348" stroke-width="5">
+              <path d="M522 104Q545 98 561 121 578 98 600 104" />
+              <path d="M477 150Q498 145 510 162 522 145 540 150" />
+            </g>
+            <path fill="#5b9381" d="M0 315C180 350 380 445 590 445S1000 400 1212 350V748H0z" />
+            <path fill="#357468" d="M540 640C800 560 1000 450 1212 358V748H540z" />
+            <g fill="#215f58">
+              <use href="#spruce" transform="translate(535 500) scale(0.62)" />
+              <use href="#spruce" transform="translate(571 484) scale(0.65)" />
+              <use href="#spruce" transform="translate(607 462) scale(0.7)" />
+              <use href="#spruce" transform="translate(643 445) scale(0.75)" />
+              <use href="#spruce" transform="translate(680 427) scale(0.8)" />
+              <use href="#spruce" transform="translate(716 413) scale(0.85)" />
+              <use href="#spruce" transform="translate(752 402) scale(0.9)" />
+              <use href="#spruce" transform="translate(789 399) scale(0.9)" />
+              <use href="#spruce" transform="translate(826 400) scale(0.9)" />
+              <use href="#spruce" transform="translate(862 405) scale(0.85)" />
+              <use href="#spruce" transform="translate(898 417) scale(0.8)" />
+              <use href="#spruce" transform="translate(935 431) scale(0.75)" />
+              <use href="#spruce" transform="translate(970 449) scale(0.7)" />
+              <use href="#spruce" transform="translate(1007 470) scale(0.6)" />
+            </g>
+            <path fill="#164b45" d="M480 640C740 640 860 470 1130 471 1170 471 1200 476 1212 478V748H480z" />
+            <g fill="#123f39">
+              <use href="#spruce" transform="translate(5 292) scale(1.5)" />
+              <use href="#spruce" transform="translate(95 283) scale(1.5)" />
+              <use href="#spruce" transform="translate(175 295) scale(1.5)" />
+              <use href="#spruce" transform="translate(220 318) scale(1.45)" />
+              <use href="#spruce" transform="translate(255 346) scale(1.4)" />
+              <use href="#spruce" transform="translate(348 384) scale(1.2)" />
+              <use href="#spruce" transform="translate(421 420) scale(1.1)" />
+              <use href="#spruce" transform="translate(501 458) scale(1)" />
+              <use href="#spruce" transform="translate(905 490) scale(0.85)" />
+              <use href="#spruce" transform="translate(1003 516) scale(0.7)" />
+              <use href="#spruce" transform="translate(1115 535) scale(0.55)" />
+              <use href="#spruce" transform="translate(1182 545) scale(0.55)" />
+            </g>
+            <path fill="#123f39" d="M0 520 300 560 575 690V748H0z" />
+            <path fill="#0a302e" d="M0 595C200 660 400 682 600 682S1000 660 1212 625V748H0z" />
+            <path
+              fill="#deb266"
+              d="M612 618C700 628 745 640 743 665 740 700 690 720 620 748H440C560 712 668 690 670 655 670 638 650 628 612 618z"
+            />
+          </svg>
+          <span class="level" data-text="pine.level"></span>
+          <h2 data-text="pine.name"></h2>
+          <p class="length">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#route" /></svg
+            ><span data-text="pine.length"></span>
+          </p>
+          <p data-text="pine.about"></p>
+          <a href="#pine"><span data-text="open"></span>&ensp;→</a>
+        </article>
+        <article>
+          <svg viewBox="4 4 1204 738" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path fill="#bddbe6" d="M0 0H1212V748H0z" />
+            <path
+              fill="#8ba6b9"
+              d="M90 280 242 168 470 390zM520 400 590 322 773 110 855 200 893 176 1065 274 1212 400z"
+            />
+            <path
+              fill="#e8f2f3"
+              d="M773 110 855 200 893 176 1002 241 891 214 851 255 787 180 776 241 728 223 605 306z"
+            />
+            <circle cx="499" cy="178" r="93" fill="#fff0ca" />
+            <g fill="none" stroke="#3f5348" stroke-width="5" transform="translate(-130)">
+              <path d="M522 104Q545 98 561 121 578 98 600 104" />
+              <path d="M477 150Q498 145 510 162 522 145 540 150" />
+            </g>
+            <path fill="#537b91" d="M0 203 130 228 320 318 450 370 582 420 850 340 1212 230V748H0z" />
+            <path fill="#2d5a6e" d="M0 332C150 350 300 390 440 447H0zM635 447 900 380 1212 315V447z" />
+            <path fill="#539ca8" d="M0 447H1212V748H0z" />
+            <path
+              fill="#74b7bd"
+              d="M300 552C500 528 560 522 645 518 600 514 520 510 455 503 560 488 700 482 800 476 720 462 640 456 560 452 680 452 760 462 820 472L860 496C980 498 1100 512 1212 523V748H300z"
+            />
+            <path
+              stroke="#214c5b"
+              stroke-width="9"
+              d="M866 460V495M891 460V495M915 460V495M940 460V495M963 460V495M1025 470V495M1090 475V495M1154 480V495M1208 480V495"
+            />
+            <g fill="#214c5b">
+              <use href="#spruce" transform="translate(866 296) scale(0.77)" />
+              <use href="#spruce" transform="translate(890 296) scale(0.77)" />
+              <use href="#spruce" transform="translate(914 305) scale(0.73)" />
+              <use href="#spruce" transform="translate(939 314) scale(0.7)" />
+              <use href="#spruce" transform="translate(961 330) scale(0.65)" />
+              <use href="#spruce" transform="translate(1025 360) scale(0.53)" />
+              <use href="#spruce" transform="translate(1090 376) scale(0.48)" />
+              <use href="#spruce" transform="translate(1154 404) scale(0.36)" />
+              <use href="#spruce" transform="translate(1210 410) scale(0.36)" />
+            </g>
+            <path
+              stroke="#b5dfd8"
+              stroke-width="8"
+              d="M738 497H860M555 538H648M405 553H584M472 582H725M415 618H495M690 648H855"
+            />
+            <path fill="#fff0ca" d="M764 502V567H731zM775 522 801 567H775z" />
+            <path fill="#a34e32" d="M722 576H809L789 600H742z" />
+            <g fill="#133447">
+              <use href="#spruce" transform="translate(5 340) scale(1.3)" />
+              <use href="#spruce" transform="translate(74 331) scale(1.3)" />
+              <use href="#spruce" transform="translate(127 343) scale(1.3)" />
+              <use href="#spruce" transform="translate(221 361) scale(1.2)" />
+              <use href="#spruce" transform="translate(269 386) scale(1.1)" />
+              <use href="#spruce" transform="translate(325 412) scale(1)" />
+              <use href="#spruce" transform="translate(374 447) scale(0.85)" />
+              <use href="#spruce" transform="translate(1121 477) scale(0.85)" />
+              <use href="#spruce" transform="translate(1198 500) scale(0.9)" />
+            </g>
+            <path fill="#133447" d="M0 500 420 620 658 748H0zM915 748 1070 655 1212 600V748z" />
+          </svg>
+          <span class="level" data-text="lake.level"></span>
+          <h2 data-text="lake.name"></h2>
+          <p class="length">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#route" /></svg
+            ><span data-text="lake.length"></span>
+          </p>
+          <p data-text="lake.about"></p>
+          <a href="#lake"><span data-text="open"></span>&ensp;→</a>
+        </article>
+        <article>
+          <svg viewBox="4 4 1204 738" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path fill="#f2c793" d="M0 0H1212V748H0z" />
+            <g fill="none" stroke="#3f5348" stroke-width="5">
+              <path d="M522 104Q545 98 561 121 578 98 600 104" />
+              <path d="M477 150Q498 145 510 162 522 145 540 150" />
+            </g>
+            <circle cx="823" cy="262" r="146" fill="#fef0bb" />
+            <path
+              fill="#df9972"
+              d="M0 350C110 230 330 215 500 290 640 360 730 385 823 385 980 385 1120 320 1212 262V748H0z"
+            />
+            <path
+              fill="#bf6850"
+              d="M0 326C150 325 250 330 360 360 480 395 570 432 700 432 880 432 1080 350 1212 290V748H0z"
+            />
+            <path
+              fill="#efba62"
+              d="M0 492C130 445 330 435 480 460 600 480 700 540 770 543H830L860 600H0zM1050 500 1212 372V500z"
+            />
+            <path fill="#c8763d" d="M250 480C500 455 640 490 810 562 700 620 600 640 480 650H330L200 560z" />
+            <path
+              fill="#ffd98a"
+              d="M400 473C520 475 645 495 645 522 645 560 560 575 540 572L512 553C560 545 592 530 590 515 585 495 480 475 400 473z"
+            />
+            <path fill="#904e39" d="M300 652C700 650 760 580 860 530 1000 460 1100 420 1212 438V748H380z" />
+            <path
+              fill="#ffd98a"
+              d="M435 588H505C470 620 500 640 540 655 640 690 740 710 820 730V748H615C560 710 423 640 423 610 423 600 428 592 435 588z"
+            />
+            <g fill="#4a4635">
+              <ellipse cx="192" cy="408" rx="24" ry="90" />
+              <ellipse cx="280" cy="384" rx="33" ry="112" />
+              <ellipse cx="347" cy="405" rx="24" ry="78" />
+            </g>
+            <path
+              fill="#68402d"
+              d="M0 495C150 465 300 470 400 505 480 535 540 560 583 590 480 585 380 585 290 610L0 640zM805 748C950 650 1080 560 1170 564L1212 568V748z"
+            />
+            <path fill="#383a2b" d="M0 600C120 570 240 575 335 630 380 670 410 705 440 748H0z" />
+          </svg>
+          <span class="level" data-text="hills.level"></span>
+          <h2 data-text="hills.name"></h2>
+          <p class="length">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#route" /></svg
+            ><span data-text="hills.length"></span>
+          </p>
+          <p data-text="hills.about"></p>
+          <a href="#hills"><span data-text="open"></span>&ensp;→</a>
+        </article>
+      </div>
+    </main>
+    <script>
+      const texts = {
+        en: {
+          explore: 'Explore',
+          mine: 'My trails',
+          map: 'Map',
+          saved: 'Saved trails',
+          title: 'Weekend walks',
+          filters: 'Trail filters',
+          open: 'View trail',
+          'pine.level': 'Moderate',
+          'pine.name': 'Pine Ridge',
+          'pine.length': '6.2 km · 1 hr 40 min',
+          'pine.about': 'A quiet forest path with views of the northern peaks.',
+          'lake.level': 'Easy',
+          'lake.name': 'Mirror Lake',
+          'lake.length': '4.8 km · 1 hr 15 min',
+          'lake.about': 'Follow the lakeshore past the old boathouse to a hidden cove beneath the cliffs.',
+          'hills.level': 'Moderate',
+          'hills.name': 'Amber Hills',
+          'hills.length': '8.5 km · 2 hr 30 min',
+          'hills.about': 'Walk through wildflowers in the last light of the day.',
+        },
+        ru: {
+          explore: 'Обзор',
+          mine: 'Мои маршруты',
+          map: 'Карта',
+          saved: 'Сохранённые маршруты',
+          title: 'Маршруты выходного дня',
+          filters: 'Фильтры',
+          open: 'Открыть маршрут',
+          'pine.level': 'Средний',
+          'pine.name': 'Сосновый хребет',
+          'pine.length': '6,2 км · 1 ч 40 мин',
+          'pine.about': 'Тихая лесная тропа с видом на северные вершины.',
+          'lake.level': 'Лёгкий',
+          'lake.name': 'Зеркальное озеро',
+          'lake.length': '4,8 км · 1 ч 15 мин',
+          'lake.about': 'Вдоль озера мимо старого причала к укромной бухте у подножия скал.',
+          'hills.level': 'Средний',
+          'hills.name': 'Янтарные холмы',
+          'hills.length': '8,5 км · 2 ч 30 мин',
+          'hills.about': 'Через цветущие луга за последними лучами солнца.',
+        },
+      }
+      const language = location.search === '?ru' ? 'ru' : 'en'
+      document.documentElement.lang = language
+      for (const el of document.querySelectorAll('[data-text]'))
+        el.textContent = texts[language][el.dataset.text]
+      for (const el of document.querySelectorAll('[data-label]'))
+        el.ariaLabel = texts[language][el.dataset.label]
+    </script>
+  </body>
+</html>

@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict'
+import { type Context } from '#scripts/check-context.ts'
+
+export async function check({
+  page,
+  worker,
+  start,
+  activeTab,
+  root,
+  btn,
+  comment,
+  preview,
+  clearSelection,
+  count,
+  drag,
+  modifier,
+  freezeKey,
+  tooltip,
+}: Context) {
+  const language = root.locator('#language')
+  const fitOnResize = root.locator('#fit-on-resize')
+  await start()
+  await page.evaluate(() =>
+    document
+      .querySelector('#titleA')!
+      .addEventListener('click', () => (document.body.dataset.clicked = 'yes')),
+  )
+  await comment.fill('Пример')
+  assert.equal(await preview.count(), 0)
+  const tools = root.getByRole('group', { name: 'Инструмент', exact: true })
+  const pressedTool = tools.getByRole('button', { pressed: true })
+  assert.equal(await pressedTool.getAttribute('data-value'), 'comment')
+  await worker.evaluate((id) => chrome.tabs.sendMessage(id, { pinpeck: 'interact' }), await activeTab())
+  await root.locator('[data-action=interact][aria-pressed=true]').waitFor()
+  assert.equal(await pressedTool.getAttribute('data-action'), 'interact')
+  await tooltip(btn('interact'), 'Alt+Shift+E')
+  await tooltip(btn('freeze'), freezeKey)
+  await page.locator('#titleA').click()
+  assert.equal(await page.locator('body').getAttribute('data-clicked'), 'yes')
+  await btn('interact').click()
+  assert.equal(await pressedTool.getAttribute('data-value'), 'comment')
+  assert.equal(await comment.inputValue(), 'Пример')
+  await page.mouse.click(82, 68)
+  await preview.getByText('Предпросмотр для агента').waitFor()
+  await page.keyboard.down('Control')
+  await page.mouse.click(340, 68)
+  await page.keyboard.up('Control')
+  assert.equal(await count(), 2)
+  await tooltip(btn('undo'), modifier + '+Z')
+  await page.keyboard.press('Control+z')
+  assert.equal(await count(), 1)
+  await tooltip(btn('redo'), modifier + '+Shift+Z / ' + modifier + '+Y')
+  await page.keyboard.press('Control+Shift+z')
+  assert.equal(await count(), 2)
+  const selectedRefs = () =>
+    root
+      .locator('input[data-action=check]:checked')
+      .evaluateAll((items) => items.map((item) => item.getAttribute('data-ref')))
+  const beforeClear = await selectedRefs()
+  await page.mouse.click(516, 180)
+  assert.equal(await count(), 0)
+  assert.ok(await clearSelection.isDisabled())
+  assert.equal(await comment.inputValue(), 'Пример')
+  await page.keyboard.press('Control+z')
+  assert.deepEqual(await selectedRefs(), beforeClear)
+  await tools.locator('[data-action=interact]').click()
+  await root.getByRole('button', { name: 'Очистить выделение', exact: true }).click()
+  assert.equal(await pressedTool.getAttribute('data-action'), 'interact')
+  assert.equal(await root.locator('input[data-action=check]').count(), 0)
+  assert.equal(await preview.count(), 0)
+  assert.ok(await clearSelection.isDisabled())
+  assert.ok(await btn('save').isDisabled())
+  assert.equal(await comment.inputValue(), 'Пример')
+  assert.ok(await btn('undo').evaluate((button) => button.matches(':focus')))
+  await page.keyboard.press('Control+z')
+  assert.deepEqual(await selectedRefs(), beforeClear)
+  await btn('redo').click()
+  assert.equal(await count(), 0)
+  await comment.fill('')
+  await btn('tool', 'comment').click()
+  await page.mouse.click(82, 68)
+  const onlyRow = root.locator('input[data-action=check]')
+  await onlyRow.uncheck()
+  assert.ok(await btn('save').isDisabled())
+  await clearSelection.click()
+  assert.equal(await onlyRow.count(), 0)
+  await comment.fill('Выбрать другой объект')
+  await page.mouse.click(82, 68)
+  await btn('interact').click()
+  await clearSelection.click()
+  await page.evaluate(() => {
+    const old = document.querySelector('#titleA')!
+    old.replaceWith(old.cloneNode(true))
+    document.querySelector('#titleB')!.addEventListener('click', () => (document.body.dataset.clicked = 'B'))
+  })
+  // The page rendered the same button again, so the step returns to it.
+  await btn('undo').click()
+  assert.equal(await count(), 1)
+  await btn('tool', 'comment').click()
+  assert.equal(await pressedTool.getAttribute('data-value'), 'comment')
+  await page.mouse.click(340, 68)
+  assert.equal(await count(), 1)
+  assert.equal(await page.locator('body').getAttribute('data-clicked'), 'yes')
+  assert.equal(await comment.inputValue(), 'Выбрать другой объект')
+  await comment.fill('')
+  await btn('interact').click()
+  await btn('tool', 'box').click()
+  assert.equal(await pressedTool.getAttribute('data-value'), 'box')
+  await drag(32, 32, 755, 411)
+  assert.equal(await count(), 3)
+  await page.mouse.click(25, 460)
+  assert.ok(await clearSelection.isDisabled())
+  assert.equal(await count(), 0)
+  await btn('undo').click()
+  assert.equal(await count(), 3)
+  assert.equal(await btn('adjust').getAttribute('aria-pressed'), 'true')
+  const included = root.locator('input[data-action=check]').last()
+  await included.uncheck()
+  await page.keyboard.press('Shift+ArrowRight')
+  await btn('undo').click()
+  assert.equal(await count(), 2, 'one undo reverses the nudge but keeps the checkbox exclusion')
+  await btn('undo').click()
+  assert.equal(await count(), 3)
+  await drag(755, 411, 482, 404)
+  assert.equal(await count(), 2)
+  const size = root.locator('.draft-label small')
+  assert.equal(await size.innerText(), '470 × 364 px')
+  await btn('undo').click()
+  await btn('mode', 'settings').click()
+  await fitOnResize.uncheck()
+  await btn('mode', 'edit').click()
+  await drag(755, 411, 482, 404)
+  assert.equal(await count(), 2)
+  assert.equal(await size.innerText(), '450 × 372 px')
+  await btn('undo').click()
+  assert.equal(await count(), 3)
+  await comment.fill('Оставить рядом')
+  await btn('mode', 'settings').click()
+  await language.selectOption('en')
+  await root.locator('article[lang=en]').waitFor()
+  await btn('mode', 'edit').click()
+  assert.equal(await comment.inputValue(), 'Оставить рядом')
+  await preview.getByText('Agent preview').click()
+  assert.ok((await preview.locator('pre').innerText()).includes('Оставить рядом'))
+  assert.equal(await count(), 3)
+  await root.getByRole('button', { name: 'Copy note', exact: true }).waitFor()
+  await btn('mode', 'settings').click()
+  await language.selectOption('ru')
+  await root.locator('article[lang=ru]').waitFor()
+  await btn('mode', 'edit').click()
+}

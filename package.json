@@ -1,0 +1,71 @@
+{
+  "name": "pinpeck",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Point to elements on a web page and give your coding agent a note it can act on",
+  "homepage": "https://github.com/Muratovnik/pinpeck",
+  "bugs": "https://github.com/Muratovnik/pinpeck/issues",
+  "license": "MIT",
+  "author": "Nikolai Muratov <el.muratovnik@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Muratovnik/pinpeck.git"
+  },
+  "type": "module",
+  "imports": {
+    "#package": "./package.json",
+    "#assets/*": "./assets/*",
+    "#src/*": "./src/*",
+    "#scripts/*": "./scripts/*"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "package:windows": "pnpm build && node scripts/package.ts",
+    "test:windows": "node scripts/check-install.ts",
+    "lint": "oxlint --deny-warnings src scripts tests",
+    "lint:fix": "pnpm lint --fix",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test tests/*.test.ts",
+    "server": "node src/service/main.ts serve",
+    "mcp": "node src/service/main.ts mcp",
+    "e2e": "node scripts/check.ts",
+    "speech": "node scripts/check-speech.ts",
+    "trial": "node scripts/trial.ts",
+    "pictures": "node scripts/pictures.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@zumer/snapdom": "3.11.0",
+    "@zumer/snapdom-vector": "1.0.6",
+    "fzstd": "0.1.1",
+    "i18next": "27.2.13",
+    "idb": "8.0.4",
+    "konva": "10.14.0",
+    "lit": "3.3.3",
+    "lucide": "1.94.0",
+    "mediabunny": "1.66.8",
+    "onnxruntime-web": "1.31.1",
+    "rbush": "4.0.1",
+    "wavesurfer.js": "8.1.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/chrome": "0.3.10",
+    "@types/node": "^24.19.5",
+    "@types/rbush": "4.0.0",
+    "fake-indexeddb": "6.2.9",
+    "kiwi-schema": "0.5.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.13.1"
+}

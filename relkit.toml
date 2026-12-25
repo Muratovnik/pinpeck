@@ -1,0 +1,21 @@
+[exposure]
+private_paths = [".private"]
+required_ignores = [".cache", ".private", "node_modules", "dist", "release", "tmp"]
+owner_identities = [
+  "Nikolai Muratov <el.muratovnik@gmail.com>",
+  "Muratovnik <68428072+Muratovnik@users.noreply.github.com>",
+]
+# The made-up user in the paths of the tests.
+allowed_users = ["example"]
+forbid_ai_attribution = true
+forbid_internal_planning = true
+forbid_machine_observations = true
+# No hosted jobs run while the repository is private.
+hosted_ci = "public-only"
+
+[changelog]
+profile = "conventional-changelog"
+first_version = "0.0.1"
+
+[changelog.generator]
+engine = "git-cliff"

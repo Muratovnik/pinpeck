@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="pinpeck-slate" x1="25" y1="0" x2="95" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6485a1"/>
+      <stop offset="1" stop-color="#364e68"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="33" fill="url(#pinpeck-slate)"/>
+  <path d="M70 26C54 11 32 10 12 20c9 1 14 3 18 7-6 2-11 6-14 12 9-3 17-2 24 2Z"
+        fill="#ff8f66" stroke="#ff8f66" stroke-width="4" stroke-linejoin="round"/>
+  <g transform="translate(53 53) rotate(-45)" stroke-width="3" stroke-linejoin="round">
+    <path d="M-27.2 10A29 29 0 1 1 27.2 10L0 84Z" fill="#fff" stroke="#fff"/>
+    <path d="M-21 27Q0 17 21 27L0 84Z" fill="#ffd2a6" stroke="#ffd2a6"/>
+    <circle cx="5" cy="-1" r="8" fill="#2f4459"/>
+    <circle cx="7.5" cy="-1" r="2.6" fill="#fff"/>
+  </g>
+</svg>
