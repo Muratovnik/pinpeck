@@ -367,8 +367,8 @@ export async function check({ browser }: Context) {
   const all = await lines()
   for (const [hidden, word] of [
     ['#buy', /^Купить/],
-    // Its two lines have a layer each.
-    ['#code', /^(order|--to-door)/],
+    // Its two lines have a layer each, and the font decides on which side of the hyphens they break.
+    ['#code', /^(order|(--)?to-door)/],
     ['#field', /^$/],
   ] as const) {
     const expected = all.filter((line) => !word.test(line))
