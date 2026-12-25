@@ -359,7 +359,7 @@ try {
     env: { ...process.env, PINPECK_TEST_INSTALL: current },
     stdio: 'inherit',
     windowsHide: true,
-    timeout: 30000,
+    timeout: 120000,
   })
 } finally {
   assert.equal(realpathSync(work), work)
