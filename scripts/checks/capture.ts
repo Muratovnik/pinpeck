@@ -59,26 +59,26 @@ async function moving(context: Context) {
     page.locator('#blue').evaluate((el, value) => {
       el.style.animation = value + ' linear infinite alternate'
     }, value)
-  for (const [name, change] of Object.entries({
-    layout: () => {
-      document.querySelector<HTMLElement>('#blue')!.style.top = '360px'
-    },
-    scroll: () => scrollBy(0, 60),
-  })) {
+  for (const [name, scrolls] of Object.entries({ layout: 0, scroll: 1, 'scroll-again': 2 })) {
     await visit('/' + name, markup)
     await start()
     // The overlay hides right before the pixels are read: the selection is already measured.
-    await page.evaluate((source) => {
+    await page.evaluate((scrolls) => {
       const host = document.querySelector<HTMLElement>('pinpeck-layer')!
+      let hidden = false
       const observer = new MutationObserver(() => {
-        if (host.style.opacity !== '0') return
-        observer.disconnect()
-        new Function('(' + source + ')()')()
+        const wasHidden = hidden
+        hidden = host.style.opacity === '0'
+        if (!hidden || wasHidden) return
+        if (scrolls) scrollBy(0, 60)
+        else document.querySelector<HTMLElement>('#blue')!.style.top = '360px'
+        if (--scrolls <= 0) observer.disconnect()
       })
       observer.observe(host, { attributes: true })
-    }, change.toString())
+    }, scrolls)
     await page.mouse.click(400, 330)
     await btn('openPicture').waitFor()
+    assert.equal(await page.evaluate(() => scrollY), 60 * scrolls, name)
     assert.deepEqual(await saved(context, name), blue, name)
     await toolbar()
   }
@@ -102,7 +102,7 @@ async function moving(context: Context) {
   assert.ok(await btn('save').isDisabled())
   await shot.selectOption('off')
   await btn('save').click()
-  await eventually(async () => (await context.notes()).length, 4)
+  await eventually(async () => (await context.notes()).length, 5)
   await toolbar()
 }
 

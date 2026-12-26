@@ -1990,6 +1990,8 @@ export function workspace(
       if (!started || !live) return
       scrolled = true
       scrolledAt = performance.now()
+      // A new scroll can overtake the retry. Only repeated drift without a scroll means a moving target.
+      realigned = false
       if (state.bounds && !state.frozen && !state.stale && !preservePictures && !photos.opened)
         picker.follow()
       shaper.place()
