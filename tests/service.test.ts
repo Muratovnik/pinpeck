@@ -70,19 +70,29 @@ test('loopback and stdio share guarded durable notes', { timeout: 90000 }, async
   const headers = {
     Authorization: 'Bearer local-test',
     Origin: 'chrome-extension://' + 'a'.repeat(32),
-    // The server drops a connection after five idle seconds, just when a slow run could use it again.
-    Connection: 'close',
   }
   const base = 'http://127.0.0.1:' + Number.parseInt(String(ready[0]), 10)
+  let sequence = 0
+  const fetchLocal = async (path: string, init: RequestInit = {}) => {
+    const number = ++sequence
+    // Even an unauthorized probe can leave a socket for the next request to reuse as it closes.
+    const fields = new Headers(init.headers)
+    fields.set('Connection', 'close')
+    try {
+      return await fetch(base + path, { ...init, headers: fields })
+    } catch (cause) {
+      throw new Error(`Service request ${number} (${init.method ?? 'GET'}) failed`, { cause })
+    }
+  }
   const request = (path: string, method = 'GET', body?: unknown, match?: string) =>
-    fetch(base + path, {
+    fetchLocal(path, {
       headers: match ? { ...headers, 'If-Match': match } : headers,
       method,
       body: JSON.stringify(body),
     })
-  assert.equal((await fetch(base + '/ready')).status, 401)
+  assert.equal((await fetchLocal('/ready')).status, 401)
   assert.equal(
-    (await fetch(base + '/ready', { headers: { ...headers, Origin: 'https://example.org' } })).status,
+    (await fetchLocal('/ready', { headers: { ...headers, Origin: 'https://example.org' } })).status,
     403,
   )
   const project = 'https://example.org'
@@ -954,7 +964,7 @@ test('loopback and stdio share guarded durable notes', { timeout: 90000 }, async
 
   await t.test('project summaries isolate origins and omit deleted notes and capture data', async () => {
     const list = '/notes?project=' + encodeURIComponent(project)
-    assert.equal((await fetch(base + list)).status, 401)
+    assert.equal((await fetchLocal(list)).status, 401)
     for (const suffix of ['', '?project=', '?project=bad', '?project=https://example.org/']) {
       assert.equal((await request('/notes' + suffix)).status, 400)
     }
