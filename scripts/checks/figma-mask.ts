@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import type { Context, Options } from '#scripts/check-context.ts'
+import type { Context } from '#scripts/check-context.ts'
 import { card, copyMasked, page, picture, type MaskCase } from '#scripts/masked-copy.ts'
 
-export const options: Options = { settings: { shots: 'close', language: 'en' } }
+export { maskOptions as options } from '#scripts/masked-copy.ts'
 
 const names = ['Order', 'Ann Private', 'Total', 'Date', 'Shop', 'Address', 'Phone', 'Note']
 const rows = (build: (name: string) => string) => names.map(build).join('')

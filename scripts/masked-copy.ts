@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import type { Context } from '#scripts/check-context.ts'
+import type { Context, Options } from '#scripts/check-context.ts'
+
+export const maskOptions: Options = { settings: { shots: 'close', language: 'en' } }
 
 export const picture = (color: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="${color}"/></svg>`)}`
