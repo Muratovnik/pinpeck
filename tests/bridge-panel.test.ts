@@ -20,11 +20,22 @@ function event<T extends unknown[]>() {
   }
 }
 
-test('repeated activation, late panel connection, replacement and disconnect', async () => {
+test('repeated activation, late panel connection, replacement and disconnect', async (t) => {
   const onConnect = event<[unknown]>()
   const onMessage = event<[unknown, unknown, (response: boolean) => void]>()
   const getURL = (path: string) => 'chrome-extension://example/' + path
-  const runtime = { id: 'example', getURL, onConnect, onMessage, sendMessage: async () => ({}) }
+  let open = false
+  const probes: string[] = []
+  const runtime = {
+    id: 'example',
+    getURL,
+    onConnect,
+    onMessage,
+    sendMessage: async ({ pinpeck }: { pinpeck: string }) => {
+      probes.push(pinpeck)
+      return { value: open }
+    },
+  }
   Object.assign(globalThis, { chrome: { runtime } })
   try {
     let disconnected = 0
@@ -94,6 +105,41 @@ test('repeated activation, late panel connection, replacement and disconnect', a
     ])
     client.closePanel()
     assert.equal(disconnected, 1)
+
+    // Closing before the panel script loads leaves neither a port nor a Chrome close event.
+    probes.length = 0
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const sample = async () => {
+      t.mock.timers.tick(1000)
+      await new Promise<void>((resolve) => setImmediate(resolve))
+    }
+    client.publish(current, 4)
+    await sample()
+    assert.equal(disconnected, 1, 'not created yet')
+    open = true
+    client.publish(current, 4)
+    await sample()
+    open = false
+    await sample()
+    assert.equal(disconnected, 2, 'closed while loading')
+    await sample()
+    assert.deepEqual(probes, ['panelOpen', 'panelOpen', 'panelOpen'], 'no more polling')
+    const late = panel(getURL('panel.html?tab=11'))
+    assert.deepEqual(late.states, [])
+    client.closePanel()
+
+    // A reply in flight belongs to the old opening, even if a new one is still waiting for its port.
+    open = true
+    client.publish(current, 5)
+    await sample()
+    open = false
+    t.mock.timers.tick(1000)
+    client.closePanel()
+    client.publish(current, 6)
+    await sample()
+    assert.equal(disconnected, 2)
+    assert.equal(panel(getURL('panel.html?tab=11')).states.at(-1)?.visit, 6)
+    client.closePanel()
   } finally {
     Reflect.deleteProperty(globalThis, 'chrome')
   }

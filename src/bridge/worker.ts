@@ -2,7 +2,7 @@ import { BridgeError } from '#src/bridge/errors.ts'
 import * as storage from '#src/bridge/storage.ts'
 import { lossless } from '#src/bridge/lossless.ts'
 import { refreshSite, refreshTabs } from '#src/bridge/badges.ts'
-import { forget, leave, reopen } from '#src/bridge/reopen.ts'
+import { forget, leave, panelOpen, reopen } from '#src/bridge/reopen.ts'
 import { connectVoice, recordingKept } from '#src/voice/worker.ts'
 import { finish, type Unfinished } from '#src/bridge/words.ts'
 import { speech, watchSpeech } from '#src/voice/speech.ts'
@@ -186,6 +186,8 @@ async function route(
       return refreshSite(url)
     case 'openPanel':
       return openPanel(tabId)
+    case 'panelOpen':
+      return panelOpen(tabId)
     case 'closePanel':
       return chrome.sidePanel.close({ tabId })
     case 'leaving':

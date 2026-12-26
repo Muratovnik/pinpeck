@@ -51,24 +51,53 @@ function post(port: chrome.runtime.Port, again = false) {
     answered,
   })
 }
-let connected = false
+let disconnected: (() => void) | undefined
+let checking: ReturnType<typeof setTimeout> | undefined
+function stopChecking() {
+  clearTimeout(checking)
+  checking = undefined
+}
+
+// Chrome can close a loading panel without onClosed. Until its port takes over, watch for the
+// document to disappear. An initial absence can also mean it has not been created yet.
+function checkPanel(seen = false) {
+  const timer = setTimeout(
+    async () => {
+      const open = await request<boolean>('panelOpen').catch(() => undefined)
+      if (checking !== timer) return
+      checking = undefined
+      if (open) checkPanel(true)
+      else if (seen && open === false) panelClosed()
+    },
+    seen ? 200 : 0,
+  )
+  checking = timer
+}
+
 function releasePanel() {
+  stopChecking()
   latest = undefined
   const previous = panel
   panel = undefined
   previous?.disconnect()
 }
 
+function panelClosed() {
+  if (panel) return
+  releasePanel()
+  disconnected?.()
+}
+
 export const client = {
   connect(
     activate: (freeze: boolean, panelOpened?: boolean, left?: Left) => void,
     receive: Emit,
-    disconnected: () => void,
+    detached: () => void,
     isActive: () => 'page' | 'panel' | false = () => false,
     updateNotes?: (notes: Listing[], shortcuts: BrowserShortcuts, local?: ListSource) => void,
   ) {
-    if (connected) return
-    connected = true
+    if (disconnected) return
+    disconnected = detached
     chrome.runtime.onMessage.addListener((message, sender, reply) => {
       if (sender.id !== chrome.runtime.id) return
       if (message?.pinpeck === 'notes') {
@@ -82,10 +111,7 @@ export const client = {
         return
       }
       if (message?.pinpeck === 'panelClosed') {
-        if (!panel) {
-          latest = undefined
-          disconnected()
-        }
+        panelClosed()
         reply(true)
         return
       }
@@ -105,6 +131,7 @@ export const client = {
         !port.sender?.url?.startsWith(chrome.runtime.getURL('panel.html?tab='))
       )
         return
+      stopChecking()
       const previous = panel
       panel = port
       answered = 0
@@ -117,8 +144,7 @@ export const client = {
       port.onDisconnect.addListener(() => {
         if (panel !== port) return
         panel = undefined
-        latest = undefined
-        disconnected()
+        panelClosed()
       })
       post(port, true)
     })
@@ -164,6 +190,7 @@ export const client = {
   publish(state: EditorState, visit: number) {
     latest = { state, visit }
     if (panel) post(panel)
+    else if (checking === undefined) checkPanel()
   },
   /** A picture of the tab, or how long to wait before asking again. */
   capture: () => request<string | number>('capture'),

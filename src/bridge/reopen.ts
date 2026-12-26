@@ -15,7 +15,7 @@ async function departure(tabId: number) {
 export const forget = (tabId: number) => chrome.storage.session.remove(key(tabId))
 
 /** Whether the panel of the tab is still there. Closing it closes the editor as well. */
-async function panelOpen(tabId: number) {
+export async function panelOpen(tabId: number) {
   const contexts = await chrome.runtime.getContexts({
     contextTypes: [chrome.runtime.ContextType.SIDE_PANEL],
     documentUrls: [chrome.runtime.getURL('panel.html?tab=' + tabId)],
