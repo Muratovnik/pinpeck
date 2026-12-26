@@ -14,7 +14,7 @@ const long = Array.from(
 ).join('')
 
 type Counts = Record<'styles' | 'boxes' | 'hits', number>
-/** Counts browser work instead of time, so a busy machine cannot fail the check. */
+/** Count browser work separately from the time it takes. */
 async function counter(page: Page) {
   await page.evaluate(() => {
     const counts = { styles: 0, boxes: 0, hits: 0 }
@@ -34,6 +34,14 @@ async function counter(page: Page) {
       return elementsFromPoint.call(this, x, y)
     }
     Reflect.set(globalThis, 'counts', counts)
+    // An idle scan can run before Playwright gets back to read the counters.
+    const create = picking.createPicker
+    picking.createPicker = (...args) => {
+      const { styles, hits } = counts
+      const result = create(...args)
+      Reflect.set(globalThis, 'opening', { styles: counts.styles - styles, hits: counts.hits - hits })
+      return result
+    }
   })
   const read = () => page.evaluate(() => ({ ...(Reflect.get(globalThis, 'counts') as Counts) }))
   return async (action: () => Promise<unknown>): Promise<Counts> => {
@@ -47,6 +55,10 @@ async function counter(page: Page) {
 export async function check({ browser }: Context) {
   const { page, open, click, drag, chosen } = await pickingPage(browser.browser()!)
   const count = await counter(page)
+  const opening = async (...args: Parameters<typeof open>) => {
+    await open(...args)
+    return page.evaluate(() => Reflect.get(globalThis, 'opening') as Pick<Counts, 'styles' | 'hits'>)
+  }
   const frames = (n: number) =>
     page.evaluate(async (n) => {
       for (let i = 0; i < n; i++) await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -159,13 +171,13 @@ export async function check({ browser }: Context) {
   await page.mouse.move(100, 30)
   await eventually(marked, true)
 
-  const { hits } = await count(() => open(html, { frozen: true }))
+  const { hits } = await opening(html, { frozen: true })
   assert.ok(hits < size * 2, `freezing ${size} separate elements took ${hits} hit tests`)
   await click('i')
   assert.deepEqual(await chosen(), ['i'])
 
-  const opening = await count(() => open(long))
-  assert.ok(opening.styles < size / 10, `opening read ${opening.styles} styles of a page of ${size} icons`)
+  const live = await opening(long)
+  assert.ok(live.styles < size / 10, `opening read ${live.styles} styles of a page of ${size} icons`)
   await settled()
   const clicks = await count(async () => {
     for (let i = 1; i <= 5; i++) await click('#b' + i)
