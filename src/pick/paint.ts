@@ -143,6 +143,8 @@ export function passiveList(host: Element, updated = () => {}) {
   }
   const options: IntersectionObserverInit & { delay: number } = { rootMargin: '100%', delay: 100 }
   const watch = new IntersectionObserver(sort, options)
+  // Unobserving an element leaves its old reports in the queue. Read them before resetting it.
+  const collect = () => sort(watch.takeRecords())
   function forget(el: Element) {
     watch.unobserve(el)
     far.delete(el)
@@ -158,6 +160,7 @@ export function passiveList(host: Element, updated = () => {}) {
   function rest() {
     resting = 0
     watch.disconnect()
+    watch.takeRecords()
     far.clear()
   }
   function wake() {
@@ -167,7 +170,7 @@ export function passiveList(host: Element, updated = () => {}) {
   }
   function near(why: Reading) {
     if (why !== 'check') wake()
-    sort(watch.takeRecords())
+    collect()
     const reported = performance.now() - moved > 200
     const result: Passive[] = []
     for (const [el, shows] of found) if (!reported || !far.has(el)) result.push({ el, shows })
@@ -177,6 +180,12 @@ export function passiveList(host: Element, updated = () => {}) {
     clearTimeout(timer)
     if (idle) cancelIdleCallback(idle)
     timer = idle = 0
+  }
+  function affected(el: Element) {
+    if (unknown > complete) return true
+    if (!touched.size) return false
+    for (let node: Element | null = el; node; node = node.parentElement) if (touched.has(node)) return true
+    return false
   }
   function scan() {
     const number = ++scans
@@ -202,8 +211,9 @@ export function passiveList(host: Element, updated = () => {}) {
         return
       }
       idle = 0
+      collect()
       for (const el of found.keys()) if (!next.has(el)) forget(el)
-      for (const el of next.keys()) if (!deadline || !found.has(el)) add(el)
+      for (const el of next.keys()) if (!deadline || !found.has(el) || (far.has(el) && affected(el))) add(el)
       found = next
       wake()
       complete = number
@@ -224,6 +234,7 @@ export function passiveList(host: Element, updated = () => {}) {
       return scan()()
     }
     if (why === 'gesture' || (why === 'check' && touched.size <= 100)) {
+      collect()
       const seen = new Set<Element>()
       const inert = someInert()
       for (const root of touched.keys())

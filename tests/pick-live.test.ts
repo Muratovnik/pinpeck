@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { catalog } from '#src/pick/catalog.ts'
 import { indexPage } from '#src/pick/dom.ts'
 import { createPicker } from '#src/pick/index.ts'
+import { passiveList } from '#src/pick/paint.ts'
 import { painter } from '#src/pick/render.ts'
 import { bounds } from '#src/pick/geometry.ts'
 import type { Outline } from '#src/pick/types.ts'
@@ -189,6 +190,11 @@ function livePage() {
   body.children = [selected, other]
   body.childElementCount = 2
   const overlay = { covered: false, coverFrom: Infinity }
+  const passive = new Set<Tile>()
+  type Report = { target: Tile; isIntersecting: boolean }
+  const pending: Report[] = []
+  let report: (entries: Report[]) => void
+  let idle: (deadline: Partial<IdleDeadline>) => void
   class Unused {}
   const mocks = {
     matchMedia: () => ({ matches: false }),
@@ -215,6 +221,7 @@ function livePage() {
     HTMLTextAreaElement: Unused,
     HTMLImageElement: Unused,
     getComputedStyle: (el: Tile) => ({
+      ...(passive.has(el) && { pointerEvents: 'none', backgroundColor: 'white' }),
       [Symbol.iterator]: function* () {},
       getPropertyValue: () => '',
       opacity: '1',
@@ -224,14 +231,20 @@ function livePage() {
     }),
     requestAnimationFrame: () => 1,
     cancelAnimationFrame: () => {},
-    requestIdleCallback: () => 1,
+    requestIdleCallback(callback: typeof idle) {
+      idle = callback
+      return 1
+    },
     cancelIdleCallback: () => {},
     IntersectionObserver: class {
+      constructor(callback: typeof report) {
+        report = callback
+      }
       observe() {}
       unobserve() {}
       disconnect() {}
       takeRecords() {
-        return []
+        return pending.splice(0)
       }
     },
   }
@@ -241,10 +254,54 @@ function livePage() {
     other,
     body,
     overlay,
+    passive,
+    pending,
+    deliver: () => report(pending.splice(0)),
+    finishScan: () => idle({ timeRemaining: () => 10 }),
     cleanup() {
       for (const key of Object.keys(mocks)) Reflect.deleteProperty(globalThis, key)
     },
   }
+}
+
+for (const { report, change, scan } of [
+  { report: 'queued', change: 'tooltip', scan: 'gesture' },
+  { report: 'delivered', change: 'tooltip', scan: 'idle' },
+  { report: 'queued', change: 'parent', scan: 'idle' },
+  { report: 'delivered', change: 'unknown', scan: 'idle' },
+] as const) {
+  test(`a newly shown tooltip is selectable (old report ${report}, ${change} changed, ${scan} scan)`, (t) => {
+    const page = livePage()
+    const { selected, other, body, passive, pending } = page
+    const wrapper = new Tile()
+    wrapper.children = [selected]
+    body.children = [wrapper, other]
+    passive.add(selected)
+    passive.add(other)
+    const list = passiveList(new Tile() as unknown as Element)
+    t.after(() => {
+      list.stop()
+      page.cleanup()
+    })
+    list.refresh('gesture')
+    const candidates = () => list.near('gesture').map(({ el }) => el.id)
+    assert.deepEqual(candidates(), ['tile', 'other'])
+    pending.push({ target: selected, isIntersecting: false }, { target: other, isIntersecting: false })
+    if (report === 'delivered') {
+      page.deliver()
+      assert.deepEqual(candidates(), [])
+    }
+    const root = change === 'parent' ? wrapper : selected
+    list.expire(change === 'unknown' ? undefined : [root as unknown as Element])
+    if (scan === 'idle') {
+      list.refresh('move')
+      page.finishScan()
+    }
+    list.refresh('gesture')
+    assert.deepEqual(candidates(), change === 'unknown' ? ['tile', 'other'] : ['tile'])
+    pending.push({ target: selected, isIntersecting: false })
+    assert.ok(!candidates().includes('tile'))
+  })
 }
 
 test('resize fits the new active targets once and subsequent adjustments start at the fitted edges', (t) => {
