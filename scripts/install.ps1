@@ -246,8 +246,8 @@ function Set-PinpeckNativeHost([string]$Mode, [bool]$Native, [switch]$ValidateOn
 
 function Set-PinpeckStartup([string]$AutoStart, [switch]$ValidateOnly) {
     if (-not $AutoStart) { return }
-    Assert-PinpeckDirectory $StartupDir
-    $path = Join-Path $StartupDir 'Pinpeck.lnk'
+    Assert-PinpeckDirectory $startupFolder
+    $path = Join-Path $startupFolder 'Pinpeck.lnk'
     $target = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
     $directory = [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($current)
     $arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -Command Start-Process -WindowStyle Hidden -FilePath '$directory\node.exe' -WorkingDirectory '$directory' -ArgumentList 'server.mjs serve'"
@@ -262,7 +262,7 @@ function Set-PinpeckStartup([string]$AutoStart, [switch]$ValidateOnly) {
         }
         if ($AutoStart -eq 'Off' -and -not $ValidateOnly) { [IO.File]::Delete($path) }
     } elseif ($AutoStart -eq 'On' -and -not $ValidateOnly) {
-        $temp = Join-Path $StartupDir "Pinpeck-$nonce.lnk"
+        $temp = Join-Path $startupFolder "Pinpeck-$nonce.lnk"
         try {
             $link = $shell.CreateShortcut($temp)
             $link.Description = $description
@@ -286,9 +286,9 @@ function Set-PinpeckIntegration([string]$Backup, [string]$Candidate, [switch]$Va
     }
     $startup = $AutoStart
     $save = $false
-    if ($StartupDir -and $mode) {
+    if (($defaultInstall -or $startupFolder) -and $mode) {
         $source = if ($ValidateOnly) { $current } else { $Backup }
-        if ($native -and $Backup -and -not [IO.File]::Exists((Join-Path $source 'native.cmd')) -and
+        if ($startupFolder -and $native -and $Backup -and -not [IO.File]::Exists((Join-Path $source 'native.cmd')) -and
             -not [IO.File]::Exists("$Backup.startup")) {
             if (-not $startup) { $startup = 'Off' }
             $save = $true
@@ -299,12 +299,15 @@ function Set-PinpeckIntegration([string]$Backup, [string]$Candidate, [switch]$Va
             }
         }
     }
+    if ($startup -and (-not $startupFolder -or -not (Test-Path -LiteralPath $startupFolder -PathType Container))) {
+        throw (Get-PinpeckText 'Startup folder is unavailable. Restore it or specify an existing folder with -StartupDir.' 'Папка автозагрузки недоступна. Восстановите её или укажите существующую папку через -StartupDir.')
+    }
     if ($ValidateOnly -or -not $startup) {
         Set-PinpeckStartup $startup -ValidateOnly
         Set-PinpeckNativeHost $mode $native -ValidateOnly:$ValidateOnly
         return
     }
-    $existing = Test-Path -LiteralPath (Join-Path $StartupDir 'Pinpeck.lnk')
+    $existing = Test-Path -LiteralPath (Join-Path $startupFolder 'Pinpeck.lnk')
     $saved = $false
     Set-PinpeckStartup $startup
     try {
@@ -336,6 +339,7 @@ function Install-Pinpeck {
                 $copies[0]
             }
             Set-PinpeckIntegration $legacy
+            if ($copies.Count -gt 1) { [void](Remove-PinpeckOldCopies) }
             Write-Host (Get-PinpeckText "Pinpeck $version is already installed." "Pinpeck $version уже установлен.")
             return
         }
@@ -419,8 +423,8 @@ $staging = Join-Path $base "staging-$nonce"
 $download = Join-Path $base "download-$nonce.zip"
 $lock = [IO.File]::Open((Join-Path $base 'install.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
-    if (($AutoStart -or $defaultInstall) -and -not $StartupDir) {
-        $StartupDir = [Environment]::GetFolderPath('Startup')
+    $startupFolder = if ($StartupDir) { $StartupDir } elseif ($AutoStart -or $defaultInstall) {
+        [Environment]::GetFolderPath('Startup')
     }
     # The lock is ours, so these belong to a run that was interrupted.
     $stale = Get-ChildItem -LiteralPath $base | Where-Object Name -Match '^(staging-[0-9a-f]{32}|download-[0-9a-f]{32}\.zip)$'
