@@ -117,16 +117,31 @@ function linesOf(block: Element) {
     const keeps = /^(preserve|break-spaces)/.test(getComputedStyle(node.parentElement!).whiteSpaceCollapse)
     const plain = isPlain(node.parentElement!)
     const part = inPart(node.parentElement!)
-    for (let i = 0; i < node.length; i++) {
-      if (keeps && node.data[i] === '\n') {
+    const { data } = node
+    const measure = (from: number, to: number) => {
+      range.setStart(node, from)
+      range.setEnd(node, to)
+      const [first, next] = range.getClientRects()
+      if (next && to > from + 1) return false
+      // The first letter after a hyphen can also have the box of that hyphen on the line above.
+      const rect = next && next.top > first.top + 1 ? next : first
+      if (rect?.width) see(rect, node, from, plain, part)
+      return true
+    }
+    // A word in one box contributes just its edges. A break inside it needs the exact offset.
+    for (const { index, 0: word } of data.matchAll(/\p{L}+|[\s\S]/gu)) {
+      if (keeps && word === '\n') {
         ended++
         continue
       }
-      range.setStart(node, i)
-      range.setEnd(node, i + 1)
-      const [rect] = range.getClientRects()
-      if (rect?.width && (node.data[i].trim() || keeps)) see(rect, node, i, plain, part)
-      before = node.data[i]
+      const end = index + word.length
+      if ((keeps || word.trim()) && !measure(index, end)) {
+        for (let i = index; i < end; i++) {
+          measure(i, i + 1)
+          before = data[i]
+        }
+      }
+      before = data[end - 1]
     }
   }
   return lines
