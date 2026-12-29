@@ -106,6 +106,8 @@ export type EditorState = VoiceState & {
   /** The page is on its way to the next moment. */
   awaiting?: boolean
   canAddMoment?: boolean
+  canAnimate?: boolean
+  capturingAnimation?: string
   canLeaveMoment?: boolean
   /** The first moment cannot go when the next one belongs to another address. */
   keepsMoment?: boolean
@@ -168,6 +170,8 @@ export type EditorAction =
         | 'save'
         | 'saveCopy'
         | 'addMoment'
+        | 'captureAnimation'
+        | 'cancelAnimation'
         | 'captureMoment'
         | 'cancelMoment'
         | 'removeMoment'

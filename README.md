@@ -22,7 +22,7 @@ Pinpeck is a Chrome extension with a service on your computer. The agent reads y
 - **Lead the agent to the code.** A note names the tag, classes, test IDs and first words of each element. On a development build made with Vue, React, Svelte or Astro it also names the component files.
 - **Mark up screenshots** with arrows, drawings and numbered comments. Cover what the agent shouldn’t see with a mask.
 - **Edit the page itself**: text, sizes, spacing, order, colors and type. Only you see the edits. The agent gets them as exact values for the code.
-- **Show up to eight states in one note**, for example before and after a menu opens, with a list of what changed.
+- **Show up to eight states in one note**, for example before and after a menu opens, with a list of what changed. You can also [capture animation frames with timestamps](docs/guide.md#show-several-states).
 - **Speak instead of typing.** Pinpeck can write down Russian and English speech on your own computer.
 - **Copy elements to Figma** as layers with editable text, or attach a Figma frame to a note.
 - **Read the agent’s answer** under the note: what it did, or what it needs from you.

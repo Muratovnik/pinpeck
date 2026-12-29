@@ -178,7 +178,11 @@ Of your actions, Pinpeck keeps clicks, keys such as Enter, new addresses without
 
 A mask covers the label and texts of an element in its own state and in the actions and changes that lead to the next one. If they are still on the page there, mask them on that screenshot too.
 
-All states come from one loaded page. If the site loads another page in between, the states you have stay in the draft of the first address. The motion of an animation isn’t recorded.
+All states come from one loaded page. If the site loads another page in between, the states you have stay in the draft of the first address.
+
+**Capture an animation.** In a new note, select the area the animation moves through. With screenshots on and the page unfrozen, add any masks to the screenshot, then click **Capture animation**. The first state keeps your selection, screenshot and comment. Tiles 2–8 show seven frames. Open a tile to see the time in milliseconds in its comment. Check each frame before clicking **Save**. Masks stay in the same place, so cover the full path of anything private.
+
+Pinpeck pauses CSS and Web Animations on the page and samples them from their start over one cycle of the longest animation. It restores playback after capture or **Cancel**. Drawing on a canvas and scripts that animate the page themselves can keep moving during capture.
 
 ## Copy to Figma
 

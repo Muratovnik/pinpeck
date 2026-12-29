@@ -298,6 +298,12 @@ export function createEditor(host: HTMLElement, emit: Emit, nativePanel = false,
     }
     // It closes the open list and nothing more.
     if (e.key === 'Escape' && root.querySelector('select:open')) return e.stopPropagation()
+    if (e.key === 'Escape' && state.capturingAnimation) {
+      e.preventDefault()
+      e.stopPropagation()
+      send({ type: 'cancelAnimation' })
+      return
+    }
     if (e.key === 'Escape' && state.voice) {
       e.preventDefault()
       e.stopPropagation()
@@ -1132,7 +1138,7 @@ export function createEditor(host: HTMLElement, emit: Emit, nativePanel = false,
                     <footer>
                       ${button({ type: 'copy' }, t('editor.copyNote'), Copy, { cls: 'outline', disabled: !s.preview })}
                       ${button({ type: 'copyFigma' }, t(checked ? 'editor.copyFigma' : 'editor.copyFigmaEmpty'), figmaIcon, { cls: 'outline', disabled: !checked || s.busy || s.stale })}
-                      ${button({ type: s.conflict ? 'saveCopy' : 'save' }, t(s.conflict ? 'editor.saveCopy' : 'editor.save'), Save, { disabled, shortcut: s.conflict ? undefined : shortcuts.save, text: s.busy ? t('editor.saving') : t(s.conflict ? 'editor.saveCopy' : 'editor.save'), cls: 'primary grow' })}
+                      ${button({ type: s.conflict ? 'saveCopy' : 'save' }, t(s.conflict ? 'editor.saveCopy' : 'editor.save'), Save, { disabled, shortcut: s.conflict ? undefined : shortcuts.save, text: s.busy && !s.capturingAnimation ? t('editor.saving') : t(s.conflict ? 'editor.saveCopy' : 'editor.save'), cls: 'primary grow' })}
                     </footer>`
                 : nothing
             }
