@@ -2,14 +2,20 @@ import { holding } from '#src/figma/scope.ts'
 import { optical } from '#src/figma/optical.ts'
 import { pen } from '#src/figma/pen.ts'
 import { clear } from '#src/figma/shadows.ts'
-import { inLine, placed, thin } from '#src/figma/split.ts'
+import { inLine, measured, placed, thin } from '#src/figma/split.ts'
 import { collapsed } from '#src/figma/table.ts'
 
 /**
  * `firstLineOffset` is how far from the left edge of the other lines the first one starts, and
  * `unseen` how many spaces before the text the page does not show.
  */
-type Text = { text: string; unseen: number; lineCount: number; firstLineOffset?: number }
+type Text = {
+  text: string
+  unseen: number
+  lineCount: number
+  firstLineOffset?: number
+  words?: { from: number; to: number; rect: DOMRect }[]
+}
 export type Styles = Record<string, string>
 export type Layout = {
   styles: Styles
@@ -104,7 +110,7 @@ const underline = [
 const pick = (style: CSSStyleDeclaration, names: readonly (typeof underline | typeof lettering)[number][]) =>
   Object.fromEntries(names.map((name) => [name, style[name]]))
 
-function textLines(node: Node, across: boolean): Text[] {
+function textLines(node: Node, across: boolean, separateWords: boolean): Text[] {
   if (node.nodeType !== Node.TEXT_NODE) return []
   const range = document.createRange()
   range.selectNodeContents(node)
@@ -122,7 +128,21 @@ function textLines(node: Node, across: boolean): Text[] {
   const spaces = text.length - text.trimStart().length
   range.setEnd(node, spaces)
   const unseen = [...range.getClientRects()].some(({ width }) => width) ? 0 : spaces
-  const known = { text, unseen, lineCount }
+  const known: Text = { text, unseen, lineCount }
+  if (separateWords && across) {
+    known.words = []
+    for (const { index: from, 0: word } of text.matchAll(/\S+/g)) {
+      const to = from + word.length
+      range.setStart(node, from)
+      range.setEnd(node, to)
+      const rect = range.getBoundingClientRect()
+      if (!rect.width || [...range.getClientRects()].some((piece) => Math.abs(piece.y - rect.y) >= 1)) {
+        delete known.words
+        break
+      }
+      known.words.push({ from, to, rect: new DOMRect(rect.x - x, rect.y - y, rect.width, rect.height) })
+    }
+  }
   return [across && lineCount > 1 && first > x ? { ...known, firstLineOffset: first - x } : known]
 }
 
@@ -309,7 +329,7 @@ export function layouts(
   return [root, ...root.querySelectorAll('*')].map((el, i) => {
     const style = getComputedStyle(el)
     const across = style.writingMode === 'horizontal-tb'
-    const texts = [...el.childNodes].flatMap((node) => textLines(node, across))
+    const texts = [...el.childNodes].flatMap((node) => textLines(node, across, measured.has(el)))
     const stretched = el instanceof HTMLElement ? stretch(el, style) : {}
     const styles: Styles = {
       ...stretched,

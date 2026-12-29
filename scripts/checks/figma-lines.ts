@@ -32,6 +32,15 @@ const body = `<!doctype html><title>Shop</title>
   <div id="beside"><img alt=""><p id="around">Чашка из белого фарфора подходит к чайнику из того же набора и к блюдцу с синей каймой, а ещё к сахарнице и к молочнику.</p><p id="next">Чайник вмещает два литра</p></div>
   <div id="tall"><img alt=""><p id="along">Чашка из белого фарфора подходит к чайнику из того же набора и к блюдцу с синей каймой.</p></div>
   <h1 id="heading">Чашка и блюдце</h1>
+  <ul id="rows" style="line-height:17.3px"><li>Blue</li><li>White</li></ul>
+  <p id="mixed" dir="rtl">מקור ABC<sup>[1]</sup> DEF<sup>[2]</sup> סוף</p>
+  <p id="arabic" dir="rtl">مصدر ABC<sup><a href="#">[1]</a></sup> DEF<sup>[2]</sup> كتاب</p>
+  <h2 id="odd" style="font:24px/30px Arial">Title</h2>
+  <p id="justify" style="text-align:justify;width:240px">Hello one<sup>[3]</sup> long words with another name</p>
+  <p id="sizes" style="font:30px/38px Arial">Big <small style="font-size:12px">small</small></p>
+  <ol id="ordered" dir="rtl" start="3"><li>أول</li><li>ثان</li></ol>
+  <input id="hint" dir="rtl" placeholder="مرحبا" value="PRIVATE-HINT">
+  <p id="keys">1️⃣ #️⃣ 2</p>
 </main>
 <script>
   // The word goes to the next line only because of the note that belongs to it.
@@ -62,7 +71,7 @@ function places(el: Element) {
     for (const { index, 0: word } of text.data.matchAll(/\S+/g)) {
       range.setStart(text, index)
       range.setEnd(text, index + word.length)
-      const { x, y } = range.getClientRects()[0]
+      const { x, y } = range.getBoundingClientRect()
       found.push({ text: word, x, y })
     }
   }
@@ -152,4 +161,54 @@ export async function check({ browser }: Context) {
   const [{ styles: heading }] = await copy('#heading')
   const closer = (widths[1] - widths[0]) / 'Чашка и блюдце'.length
   assert.ok(Math.abs(parseFloat(heading!.letterSpacing) + 1 + closer) < 0.1, `letters by ${closer} closer`)
+
+  const rows = (await copy('#rows')).filter(({ tag }) => tag === 'LI')
+  assert.equal(rows.length, 2)
+  for (const { styles, rect } of rows) {
+    assert.ok(!styles!.height || styles!.height === 'auto')
+    const advance = Math.ceil(rect.height) + parseFloat(styles!.marginBottom ?? '0')
+    assert.ok(Math.abs(advance - rect.height) < 0.02, `list step ${advance}`)
+  }
+  const [title] = await copy('#odd')
+  const titleText = at(flatten(title), /^Title$/)
+  const titleTop = titleText.rect.y - title.rect.y
+  const gap = title.rect.height - titleText.rect.height
+  const line = title.childNodes![0]
+  const above = line.tag ? parseFloat(line.styles!.marginTop) : gap / 2
+  assert.ok(Math.abs(above - titleTop) < 0.05, `heading top ${above} instead of ${titleTop}`)
+  for (const id of ['mixed', 'arabic', 'justify', 'sizes']) {
+    const [block] = await copy('#' + id)
+    const words = await page.locator('#' + id).evaluate(places)
+    for (const { text, x, y } of words) {
+      const part = block.childNodes!.find((child) =>
+        child.childNodes?.some((one) => one.text?.trim() === text),
+      )
+      assert.equal(part?.styles?.position, 'absolute', `${id} ${text}`)
+      near(block.rect.x + parseFloat(part!.styles!.left), x, text)
+      near(block.rect.y + parseFloat(part!.styles!.top), y, text)
+    }
+  }
+  const list = await copy('#ordered')
+  const items = list.filter(({ tag }) => tag === 'LI')
+  assert.equal(items.length, 2)
+  for (const [i, item] of items.entries()) {
+    const mark = at(flatten(item), new RegExp(`^${i + 3}\\.`))
+    assert.ok(mark.rect.x >= item.rect.x + item.rect.width)
+  }
+  assert.ok(at(await copy('#ordered li:last-child'), /^4\.$/))
+  const hint = await copy('#hint')
+  const field = hint[0].rect
+  const label = at(hint, /^مرحبا$/).rect
+  near(label.x + label.width, field.x + field.width - 4, 'right edge of hint')
+  assert.doesNotMatch(JSON.stringify(hint), /PRIVATE-HINT/)
+  const masked = await evaluate(session, world, call, 'main', '#hint')
+  assert.ok(masked.masked)
+  const kept = JSON.stringify(layers(masked))
+  assert.match(kept, /Blue/)
+  assert.doesNotMatch(kept, /مرحبا|PRIVATE-HINT/)
+  const keys = await copy('#keys')
+  for (const key of ['1️⃣', '#️⃣']) {
+    const span = keys.find(({ childNodes }) => childNodes?.some(({ text }) => text === key))
+    assert.match(span!.styles!.fontFamily, /Emoji/)
+  }
 }

@@ -9,6 +9,7 @@ import {
   inLine,
   isBlock,
   isWhole,
+  measured,
   px,
   thin,
   upright,
@@ -289,27 +290,34 @@ const signs =
   /(?<!\u200d)(?![\d#*©®™])\p{Emoji}(?<!\p{Emoji_Presentation})(?![\ufe0f\u200d]|\p{Emoji_Modifier})\ufe0e?/gu
 /** The fonts that the systems have for them. */
 const drawn = ['Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2']
+const keycap = /[\d#*]\ufe0f?\u20e3/gu
+const emoji = ['Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji']
 
 /** Figma shows such a sign as a coloured picture, unless the font of the text has it. Name that font. */
 function sign(text: Text) {
-  const found = [...text.data.matchAll(signs)]
+  const found = [...text.data.matchAll(signs), ...text.data.matchAll(keycap)].sort(
+    (a, b) => b.index - a.index,
+  )
   if (!found.length) return
   const style = getComputedStyle(text.parentElement!)
   const letters = pen(style)
-  if (!letters || style.getPropertyValue('font-variant-emoji') === 'emoji') return
+  if (!letters) return
   const { font } = letters
   const width = (one: string, family?: string) => {
     letters.font = family ? `${style.fontWeight} ${style.fontSize} "${family}", monospace` : font
     return letters.measureText(one).width
   }
-  for (const { 0: one, index } of found.reverse()) {
-    const family = drawn.find((name) => Math.abs(width(one, name) - width(one)) < 0.01)
-    if (!family) continue
+  for (const { 0: one, index } of found) {
+    const key = one.endsWith('\u20e3')
+    if (!key && style.getPropertyValue('font-variant-emoji') === 'emoji') continue
+    const family = key ? undefined : drawn.find((name) => Math.abs(width(one, name) - width(one)) < 0.01)
+    if (!key && !family) continue
     const own = text.splitText(index)
     own.splitText(one.length)
     const span = document.createElement('span')
     // The line is as high as the fonts of the page make it.
-    span.style.cssText = `all:unset;font-family:"${family}";line-height:0`
+    span.style.cssText = 'all:unset;line-height:0'
+    span.style.fontFamily = (family ? [family] : emoji).map((name) => JSON.stringify(name)).join(', ')
     thin.set(span, style.lineHeight)
     own.replaceWith(span)
     span.append(own)
@@ -370,6 +378,28 @@ function settleRuns(el: HTMLElement, halved: Halved, all: boolean) {
   return moved
 }
 
+/** A note boxed by raise() can change the order of the words beside it. Keep their original places. */
+function separate(block: Element, style: CSSStyleDeclaration) {
+  if (!/^(block|flow-root|table-cell|list-item)$/.test(style.display) || !block.childElementCount)
+    return false
+  const pieces = [...block.querySelectorAll('*')]
+  let note = false
+  let different = false
+  for (const part of pieces) {
+    const inner = getComputedStyle(part)
+    if (!/^(inline|contents)$/.test(inner.display) || floats(part)) return false
+    if (part.matches('sup,sub')) note = true
+    else if (isPart(part)) return false
+    else if (inner.fontSize !== style.fontSize && !part.closest('sup,sub')) different = true
+  }
+  const text = block.textContent!
+  const mixed = /[\u0590-\u08ff]/.test(text) && /\p{Script=Latin}/u.test(text)
+  if (!different && !(note && (style.textAlign === 'justify' || mixed))) return false
+  measured.add(block)
+  for (const part of pieces) measured.add(part)
+  return true
+}
+
 /**
  * Tells whether some text has another parent since. The exporter does not see where the lines end in
  * an element that is `turned`.
@@ -387,9 +417,11 @@ export function settleLines(root: Element, halved: Halved, turned: Set<Element>)
   for (const el of [root, ...root.querySelectorAll('*')]) {
     if (!(el instanceof HTMLElement) || el.matches('textarea,select,button')) continue
     const nodes = [...el.childNodes]
-    const { display } = getComputedStyle(el)
+    const style = getComputedStyle(el)
+    const { display } = style
     if (/^(inline|contents|none|flex|grid|table|table-row|inline-flex|inline-grid)$/.test(display)) continue
     if (!nodes.some(inLine)) continue
+    if (style.writingMode === 'horizontal-tb' && separate(el, style)) continue
     if (upright(el, root, true))
       moved = (nodes.some(isBlock) ? settleRuns : settle)(el, halved, turned.has(el)) || moved
     // A line can end before a box, but not between a word and its note. So the lines are settled first.
