@@ -794,6 +794,15 @@ export function createPicker(
       canvas.focus({ preventScroll: true })
       changed(undefined, true)
     },
+    add(el: Element) {
+      refresh()
+      const hit = page.record(el)
+      if (!hit || !page.exposed(hit)) return 'invalid'
+      const old = frame.choices.find((c) => c.el === el)
+      if (old?.active) return 'selected'
+      change(refine(frame, [{ ...old, ...choice(hit) }]), { target: el })
+      return 'added'
+    },
     toggle,
     nudge,
     highlight(el: Element | null) {

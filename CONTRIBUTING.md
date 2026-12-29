@@ -46,14 +46,14 @@ The page starts in [editor/main.ts](src/editor/main.ts). The folders of `src`:
 | `speech`  | Turns speech into text                                                      |
 | `layers`  | Layers copied in Figma                                                      |
 | `figma`   | Copies elements of the page for Figma                                       |
-| `bridge`  | The background worker, the side panel and the storage of the extension      |
+| `bridge`  | The background worker, the side panel, DevTools and extension storage       |
 | `service` | The local server, native messaging and MCP                                  |
 | `model`   | Types of notes, geometry and rules that the extension and the service share |
 | `locale`  | Interface texts in English and Russian                                      |
 
 [The architecture test](tests/architecture.test.ts) says which folder may import which and rejects circular imports.
 
-Vite builds the content script, the background worker and the side panel into `dist`. [package.json](package.json) maps the imports `#src/`, `#scripts/` and `#assets/`. All icons are made from [the vector logo](assets/pinpeck.svg).
+Vite builds the content script, the background worker, the side panel and the DevTools page into `dist`. [package.json](package.json) maps the imports `#src/`, `#scripts/` and `#assets/`. All icons are made from [the vector logo](assets/pinpeck.svg).
 
 ## Check a change
 

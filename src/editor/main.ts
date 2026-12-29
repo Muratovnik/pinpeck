@@ -42,10 +42,12 @@ function listen() {
       const end = () => {
         session?.disconnect()
         current = undefined
+        delete runtime.pinpeckAdd
       }
       const open = async (previous?: Continuation) => {
         const editor = workspace(prefs, surface, ui, end, (next) => void open(next), previous)
         current = editor
+        runtime.pinpeckAdd = editor.addElement
         try {
           await editor.start(freezing, panelOpened)
         } catch (error) {
@@ -74,7 +76,10 @@ function listen() {
   )
 }
 
-const runtime = globalThis as typeof globalThis & { pinpeckListening?: boolean }
+const runtime = globalThis as typeof globalThis & {
+  pinpeckListening?: boolean
+  pinpeckAdd?: ReturnType<typeof workspace>['addElement']
+}
 if (!runtime.pinpeckListening) {
   runtime.pinpeckListening = true
   listen()

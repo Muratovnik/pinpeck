@@ -31,6 +31,8 @@ Pinpeck is a Chrome extension with a service on your computer. The agent reads y
 
 ## Install
 
+Chrome counts the **Pinpeck** pane in DevTools as access to all sites. Use it to [add an element from the Elements tree](docs/guide.md#select-elements) to an open note.
+
 ### Windows package
 
 You need Windows x64, Google Chrome 141 or newer, and PowerShell 5.1 or 7. Node.js is included.

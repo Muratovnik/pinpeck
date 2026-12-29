@@ -45,6 +45,8 @@ While a selection tool is active, a click selects an element. The mouse wheel st
 
 A click, a rectangle or a lasso takes a link or button as a whole. To point at the price or heading inside it, click that spot and press **Select child** (the down arrow in the toolbar). **Select parent** (the up arrow) returns to the whole link, or takes what is around a small target.
 
+With a selection tool active, open Chrome DevTools and select a visible element in the **Elements** tree. In the sidebar next to the tree, open **Pinpeck** and click **Add to selection**. The element joins the current selection with the same screenshot settings. Clicking again keeps it selected.
+
 Frames, images, video, SVG, canvas, form fields and web components always stay single targets. For a part of one, select an area. When you click a web component or a frame of the same site, the agent also learns what was under the pointer.
 
 ### Give each element a role
