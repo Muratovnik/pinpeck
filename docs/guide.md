@@ -198,7 +198,7 @@ Some things change on the way:
 - Text set in a font that Figma doesn’t have looks different.
 - Rows, columns and grids become auto layout. There are no components or styles.
 - Lines end where they end on the page. For that, a paragraph with pictures or footnotes in its lines can arrive as several text layers.
-- An effect that Figma can’t express arrives as a picture. Text shadows and blend modes are lost.
+- Text shadows and outlines can arrive as separate pictures. They stay in place when you edit the text. Pinpeck can mix solid colors against an opaque background. Blending over a photo may look different.
 - A picture is missing if its site doesn’t let other sites read it or doesn’t answer in time.
 
 If nothing was copied, the editor says why:
