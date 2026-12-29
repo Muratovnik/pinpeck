@@ -564,15 +564,21 @@ export function workspace(
       (photos.images.length > 0 || (state.shot === 'off' && (!preservePictures || !photos.edited)))
     state.canSave = finished && !state.awaiting && !state.voice && !state.readingFiles && !state.markupOpen
     state.canAddMoment = state.canSave && !state.conflict && Math.max(1, frames.length) < MAX_MOMENTS
-    state.canAnimate =
+    const animationAvailable =
       state.canAddMoment &&
       !state.busy &&
       !frames.length &&
       !state.frozen &&
       !preservePictures &&
       !maskLost &&
-      !state.interacting &&
-      photos.images.length > 0
+      !state.interacting
+    const previous = photos.resizedFrom
+    state.canAnimate = animationAvailable && photos.images.length > 0 && !previous
+    state.animationHint = !animationAvailable
+      ? undefined
+      : state.shot === 'off'
+        ? t('editor.animationNeedsShot')
+        : previous && t('editor.animationNeedsSize', previous)
     state.canLeaveMoment = finished && !state.voice && !state.markupOpen
     state.keepsMoment = !state.at && !!frames[1]?.moment.page
     state.lead = state.at ? lead : undefined
@@ -1001,10 +1007,8 @@ export function workspace(
         )
           state.status = ''
         if (state.markupOpen && !photos.opened) {
-          if (deferredResize) {
-            deferredResize = false
-            queueMicrotask(resized)
-          } else if (!state.frozen) changed('moved')
+          if (deferredResize) queueMicrotask(resized)
+          else if (!state.frozen) changed('moved')
         }
         if (selecting) return
         render()
@@ -1280,7 +1284,8 @@ export function workspace(
       animation = undefined
       state.capturingAnimation = undefined
       release()
-      render()
+      if (deferredResize) resized()
+      else render()
     }
     if (!active()) return
     stash()
@@ -1982,6 +1987,12 @@ export function workspace(
     })
   }
   function resized() {
+    if (animation) {
+      // The interrupted capture owns the studio until its last frame has unwound.
+      deferredResize = true
+      return
+    }
+    deferredResize = false
     if (!live || !started || state.busy || preservePictures) return
     clearTimeout(sizing)
     sizing = window.setTimeout(() => {
@@ -2467,6 +2478,7 @@ export function workspace(
     close,
     dispatch,
     addElement(element: unknown) {
+      if (animation) return 'capturing'
       if (!started || !active() || canvas.inert || state.mode !== 'edit' || picker.drawing || shaper.busy)
         return 'unavailable'
       if (!(element instanceof Element) || !element.isConnected || element.ownerDocument !== document)

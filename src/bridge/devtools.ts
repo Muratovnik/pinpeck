@@ -21,6 +21,7 @@ if (!location.search) {
         if (error || !result) status.textContent = t('app.devtoolsOpen')
         else if (result === 'added') status.textContent = t('app.devtoolsAdded')
         else if (result === 'selected') status.textContent = t('app.devtoolsSelected')
+        else if (result === 'capturing') status.textContent = t('app.devtoolsCapturing')
         else if (result === 'invalid') status.textContent = t('app.devtoolsInvalid')
         else status.textContent = t('app.devtoolsUnavailable')
       },

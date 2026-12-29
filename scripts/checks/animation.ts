@@ -27,13 +27,31 @@ export async function check({
   )
   await start()
   await page.mouse.click(220, 210)
+  await root.locator('#shot').selectOption('off')
+  await root.getByText('To capture an animation, choose a screenshot above.').waitFor()
+  await root.locator('#shot').selectOption('close')
+  const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+  const smaller = { width: size.width - 48, height: size.height - 16 }
+  const capture = root.getByRole('button', { name: 'Capture animation' })
+  await page.evaluate(() => {
+    document.querySelector('section')!.style.animation = 'shade 700ms linear infinite'
+  })
+  await capture.click()
+  await root.getByText('Frame 2 of 7').waitFor()
+  await page.setViewportSize(smaller)
+  await capture.click()
+  await root.getByText('Frame 2 of 7').waitFor()
+  await btn('cancelAnimation').click()
+  await capture.waitFor()
+  await page.evaluate(() => {
+    document.querySelector('section')!.style.animation = ''
+  })
   await btn('openPicture', 'close').click()
   await mark('mask').click()
   const { x, y, width, height } = (await plane.boundingBox())!
   await drag(x + width * 0.4, y + height * 0.4, x + width * 0.6, y + height * 0.6)
   await mark('done').click()
   await comment.fill('Check the colors')
-  const capture = root.getByRole('button', { name: 'Capture animation' })
   await capture.click()
   await root.getByText('No CSS or Web Animations found.', { exact: false }).waitFor()
   await page.evaluate(async () => {
@@ -71,6 +89,14 @@ export async function check({
   await capture.waitFor()
   assert.deepEqual(await restored(), before)
   assert.equal(await tiles.count(), 0)
+  await capture.click()
+  await root.getByText('Frame 2 of 7').waitFor()
+  await page.setViewportSize(size)
+  await root.getByText('restore the previous zoom and page size', { exact: false }).waitFor()
+  assert.equal(await capture.count(), 0)
+  assert.deepEqual(await restored(), before)
+  assert.equal(await tiles.count(), 0)
+  await page.setViewportSize(smaller)
   await capture.click()
   await tiles.nth(7).waitFor({ timeout: 20000 })
   assert.equal(await tiles.count(), 8)

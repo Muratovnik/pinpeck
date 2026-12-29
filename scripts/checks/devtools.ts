@@ -32,6 +32,20 @@ export async function check(context: Context) {
   }
   await page.mouse.click(150, 120)
   await eventually(count, 1)
+  await page.evaluate(() => {
+    document.querySelector('#first')!.animate([{ opacity: 1 }, { opacity: 0.9 }], {
+      duration: 700,
+      iterations: Infinity,
+    })
+  })
+  await btn('captureAnimation').click()
+  await btn('cancelAnimation').waitFor()
+  await add()
+  await eventually(async () => /animation capture|съёмки анимации/.test(await readStatus()), true)
+  assert.equal(await count(), 1)
+  await btn('cancelAnimation').click()
+  await btn('captureAnimation').waitFor()
+  await page.evaluate(() => document.querySelector('#first')!.getAnimations()[0].cancel())
   await add()
   await eventually(count, 2)
   await add()

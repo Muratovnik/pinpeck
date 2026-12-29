@@ -29,12 +29,14 @@ export function firstMoment(s: EditorState, button: Button) {
       ${button({ type: 'addMoment' }, label, ImagePlus, { text: label, cls: 'moment-add', disabled: s.busy || !s.canAddMoment })}
     </div>
     ${
-      s.canAnimate || progress
-        ? html`<div class="row">
-            ${button({ type: progress ? 'cancelAnimation' : 'captureAnimation' }, animation, progress ? X : Film, { text: animation, cls: 'moment-add' })}
-            ${progress ? html`<span role="status" class="small">${progress}</span>` : nothing}
-          </div>`
-        : nothing
+      s.animationHint
+        ? html`<span class="small">${s.animationHint}</span>`
+        : s.canAnimate || progress
+          ? html`<div class="row">
+              ${button({ type: progress ? 'cancelAnimation' : 'captureAnimation' }, animation, progress ? X : Film, { text: animation, cls: 'moment-add' })}
+              ${progress ? html`<span role="status" class="small">${progress}</span>` : nothing}
+            </div>`
+          : nothing
     }`
 }
 

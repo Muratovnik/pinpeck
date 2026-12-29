@@ -288,6 +288,11 @@ export function captures(
       }
       queue()
     },
+    get resizedFrom() {
+      if (!owned || taken === scale()) return
+      const [width, height] = taken.split(',')
+      return { width, height }
+    },
     async animationFrame(run: AbortSignal) {
       const current = studio
       if (!current || archive || frozen || taken !== scale()) throw new CaptureError(t('app.captureChanged'))

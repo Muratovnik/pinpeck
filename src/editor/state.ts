@@ -107,6 +107,7 @@ export type EditorState = VoiceState & {
   awaiting?: boolean
   canAddMoment?: boolean
   canAnimate?: boolean
+  animationHint?: string
   capturingAnimation?: string
   canLeaveMoment?: boolean
   /** The first moment cannot go when the next one belongs to another address. */

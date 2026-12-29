@@ -182,6 +182,9 @@ export const en = {
   moments: 'States of the page',
   addMoment: 'Add a state',
   captureAnimation: 'Capture animation',
+  animationNeedsShot: 'To capture an animation, choose a screenshot above.',
+  animationNeedsSize:
+    'To keep your markup and capture an animation, restore the previous zoom and page size ({{width}} × {{height}}).',
   capturingAnimation: 'Frame {{number}} of {{total}}',
   animationTime: 'Frame at {{time}} ms',
   noAnimations: 'No CSS or Web Animations found. Start the animation and try again.',
@@ -416,6 +419,9 @@ export const ru: Record<keyof typeof en, string> = {
   moments: 'Состояния страницы',
   addMoment: 'Добавить состояние',
   captureAnimation: 'Снять анимацию',
+  animationNeedsShot: 'Чтобы снять анимацию, включите снимки выше.',
+  animationNeedsSize:
+    'Чтобы сохранить разметку и снять анимацию, верните прежний масштаб и размер страницы ({{width}} × {{height}}).',
   capturingAnimation: 'Кадр {{number}} из {{total}}',
   animationTime: 'Кадр на {{time}} мс',
   noAnimations: 'Не найдены анимации CSS или Web Animations. Запустите анимацию и повторите попытку.',
