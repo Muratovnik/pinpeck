@@ -110,7 +110,7 @@ const checkNativeHost = () => {
   writeFileSync(
     isolated,
     String.raw`
-param([switch]$NoLaunch, [string]$StartupDir, [switch]$Rollback, [string]$NativeHost, [string]$AutoStart)
+param([switch]$NoLaunch, [string]$StartupDir, [switch]$Rollback, [string]$NativeHost, [string]$AutoStart, [switch]$MissingStartup)
 $ErrorActionPreference = 'Stop'
 $env:LOCALAPPDATA = $PSScriptRoot
 Remove-PSDrive HKCU -Force
@@ -126,7 +126,17 @@ function New-Item($Path, $ItemType, $Value, [switch]$Force) {
         Microsoft.PowerShell.Management\New-Item -Path $Path -ItemType Directory -Force:$Force
     }
 }
-& $env:INSTALLER @PSBoundParameters
+if ($MissingStartup) {
+    [void]$PSBoundParameters.Remove('MissingStartup')
+    [void]$PSBoundParameters.Remove('StartupDir')
+    $source = [IO.File]::ReadAllText($env:INSTALLER)
+    $lookup = "[Environment]::GetFolderPath('Startup')"
+    if (-not $source.Contains($lookup)) { throw 'Startup isolation failed' }
+    if (-not $Rollback) { $PSBoundParameters['Archive'] = Join-Path (Split-Path $env:INSTALLER) 'Pinpeck-win-x64.zip' }
+    & ([scriptblock]::Create($source.Replace($lookup, "''"))) @PSBoundParameters
+} else {
+    & $env:INSTALLER @PSBoundParameters
+}
 `,
   )
   const install = (args: string[] = [], failure?: RegExp) => run(args, failure, isolated)
@@ -135,6 +145,13 @@ function New-Item($Path, $ItemType, $Value, [switch]$Force) {
   const name = 'com.pinpeck.local'
   const key = join(work, 'Software', 'Google', 'Chrome', 'NativeMessagingHosts', name)
   const host = join(base, name + '.json')
+  const missing = /Startup folder is unavailable/
+  install(['-MissingStartup', '-AutoStart', 'On'], missing)
+  assert.ok(!existsSync(live))
+  assert.ok(!existsSync(key))
+  install(['-MissingStartup'])
+  assert.ok(existsSync(join(live, 'node.exe')))
+  assert.equal(readFileSync(key, 'utf8'), host)
   assert.doesNotMatch(install(), /pairing key/)
   assert.ok(!existsSync(shortcut))
   assert.equal(readFileSync(key, 'utf8'), host)
@@ -170,6 +187,9 @@ function New-Item($Path, $ItemType, $Value, [switch]$Force) {
   install()
   assert.equal(readFileSync(key, 'utf8'), host)
   assert.ok(!existsSync(shortcut))
+  install(['-MissingStartup', '-Rollback'], missing)
+  assert.ok(existsSync(join(live, 'native.cmd')))
+  assert.equal(readFileSync(key, 'utf8'), host)
   install(['-Rollback'])
   assert.equal(readFileSync(join(live, 'pinpeck.sha256'), 'utf8'), old)
   assert.ok(existsSync(shortcut))
