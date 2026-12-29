@@ -3,6 +3,7 @@ import { eventually, type Context } from '#scripts/check-context.ts'
 
 export async function check({
   attach,
+  activeTab,
   page,
   worker,
   project,
@@ -22,26 +23,64 @@ export async function check({
   await start()
   await btn('mode', 'settings').click()
   const originalWidth = await page.evaluate(() => innerWidth)
+  const tab = await activeTab()
+  await worker.evaluate(async (tabId) => {
+    const events: string[] = []
+    Reflect.set(globalThis, 'panelEvents', events)
+    chrome.sidePanel.onOpened?.addListener((info) => {
+      if (info.tabId === tabId) events.push('opened')
+    })
+    chrome.sidePanel.onClosed?.addListener((info) => {
+      if (info.tabId === tabId) events.push('closed')
+    })
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const ports: string[] = []
+        Reflect.set(globalThis, 'panelPorts', ports)
+        chrome.runtime.onConnect.addListener((port) => {
+          if (port.name !== 'pinpeck-panel') return
+          ports.push('connected')
+          port.onDisconnect.addListener(() => ports.push('disconnected'))
+        })
+      },
+    })
+  }, tab)
   await btn('layout', 'panel').click()
+  const panels = () =>
+    worker.evaluate(async (tabId) => {
+      const expected = chrome.runtime.getURL('panel.html?tab=' + tabId)
+      const contexts = await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })
+      return contexts.map(({ documentUrl }) => documentUrl === expected)
+    }, tab)
   const checkPanel = async () => {
     await page.waitForFunction((width) => innerWidth < width, originalWidth)
     await root.locator('canvas').first().waitFor({ state: 'attached' })
     await editor.waitFor({ state: 'hidden' })
     // The document of a panel that is closing can still be listed for a moment.
-    const panels = () =>
-      worker.evaluate(async () => {
-        const contextTypes = [chrome.runtime.ContextType.SIDE_PANEL]
-        return (await chrome.runtime.getContexts({ contextTypes })).length
-      })
-    await eventually(panels, 1)
+    await eventually(panels, [true])
   }
   const closePanel = async () => {
-    await worker.evaluate(async () => {
-      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
-      await chrome.sidePanel.close({ tabId: tab.id! })
-    })
-    await root.waitFor({ state: 'detached' })
-    await page.waitForFunction((width) => innerWidth === width, originalWidth)
+    await worker.evaluate((tabId) => chrome.sidePanel.close({ tabId }), tab)
+    try {
+      await root.waitFor({ state: 'detached' })
+      await page.waitForFunction((width) => innerWidth === width, originalWidth)
+      await eventually(panels, [])
+    } catch (cause) {
+      const width = await page.evaluate(() => innerWidth)
+      const contexts = await panels()
+      const state = await worker.evaluate(async (tabId) => {
+        const active = await chrome.tabs.sendMessage(tabId, { pinpeck: 'active' }, { frameId: 0 })
+        const [page] = await chrome.scripting.executeScript({
+          target: { tabId },
+          func: () => Reflect.get(globalThis, 'panelPorts'),
+        })
+        return { active, ports: page.result, events: Reflect.get(globalThis, 'panelEvents') }
+      }, tab)
+      throw Error('Panel close failed: ' + JSON.stringify({ originalWidth, width, contexts, ...state }), {
+        cause,
+      })
+    }
     assert.equal(
       await worker.evaluate(async () => (await chrome.storage.local.get('placement')).placement),
       'panel',

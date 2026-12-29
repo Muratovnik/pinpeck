@@ -58,20 +58,27 @@ function stopChecking() {
   checking = undefined
 }
 
-// Chrome can close a loading panel without onClosed. Until its port takes over, watch for the
-// document to disappear. An initial absence can also mean it has not been created yet.
-function checkPanel(seen = false) {
-  const timer = setTimeout(
-    async () => {
+// Chrome can close a loading panel without onClosed, even between two probes. Allow the same
+// startup grace as the panel gives a returning page. A present document can load indefinitely.
+function checkPanel() {
+  let seen = false
+  let absentSince: number | undefined
+  function schedule(delay: number) {
+    const timer = setTimeout(async () => {
       const open = await request<boolean>('panelOpen').catch(() => undefined)
       if (checking !== timer) return
       checking = undefined
-      if (open) checkPanel(true)
-      else if (seen && open === false) panelClosed()
-    },
-    seen ? 200 : 0,
-  )
-  checking = timer
+      if (open === undefined) return
+      if (open) seen = true
+      else {
+        absentSince ??= Date.now()
+        if (seen || Date.now() - absentSince >= 3000) return panelClosed()
+      }
+      schedule(200)
+    }, delay)
+    checking = timer
+  }
+  schedule(0)
 }
 
 function releasePanel() {
