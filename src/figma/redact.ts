@@ -7,7 +7,7 @@ import { plain, size } from '#src/figma/formats.ts'
 import { tint } from '#src/figma/tint.ts'
 import { forReader } from '#src/figma/omit.ts'
 import { besideScrollbars } from '#src/figma/layout.ts'
-import { pen } from '#src/figma/pen.ts'
+import { listed, pen } from '#src/figma/pen.ts'
 import { cut, within } from '#src/figma/scope.ts'
 import { restyle } from '#src/figma/restyle.ts'
 import { embed } from '#src/figma/sprites.ts'
@@ -60,7 +60,7 @@ const flat = (el: Element) => {
 }
 
 /** What else decides about the room of an element with a known size. */
-const places = ['margin', 'float', 'clear', 'order', 'gridArea'] as const
+const places = ['margin', 'float', 'clear', 'order', 'gridArea', 'overflow'] as const
 /** The part of a line that text with such styles takes, as the height of a box and its place. */
 function line(style: CSSStyleDeclaration) {
   const letters = pen(style)
@@ -118,6 +118,38 @@ function unprop(clone: Element, sources: Map<Element, Element>) {
     if (sources.has(prop) || prop.style.width !== '0px' || holder.style.lineHeight !== '0') continue
     prop.remove()
     holder.style.removeProperty('line-height')
+  }
+}
+
+/** SnapDOM treats even a fallback icon font as the font of the text. */
+function keepGenerated(copy: HTMLElement, source: Element, silent: (source: Element) => boolean) {
+  for (const side of ['before', 'after'] as const) {
+    const pseudo = '::' + side
+    const child = side === 'before' ? copy.firstElementChild : copy.lastElementChild
+    const generated = child?.getAttribute('data-snapdom-pseudo') === pseudo ? child : null
+    if (!generated && copy.hasAttribute('data-snapdom-has-' + side)) continue
+    const style = getComputedStyle(source, pseudo)
+    if (
+      generated &&
+      (style.display === 'table' || (style.display === 'block' && style.clear !== 'none')) &&
+      style.whiteSpaceCollapse === 'collapse' &&
+      !generated.childElementCount &&
+      /^[ \t\r\n]*$/.test(generated.textContent ?? '')
+    ) {
+      generated.textContent = ''
+      continue
+    }
+    if (!/icon/i.test(style.fontFamily) || /icon/i.test(listed(style.fontFamily)[0])) continue
+    const text = /^"([^"\\]+)"$/.exec(style.content)?.[1]
+    if (!text || /\p{Co}/u.test(text) || style.display === 'none' || silent(source)) continue
+    const span = generated ?? document.createElement('span')
+    span.textContent = text
+    if (!generated) {
+      span.setAttribute('data-snapdom-pseudo', pseudo)
+      copy.setAttribute('data-snapdom-has-' + side, '1')
+      if (side === 'before') copy.prepend(span)
+      else copy.append(span)
+    }
   }
 }
 
@@ -223,6 +255,8 @@ export function redact(
       // SnapDOM has just shown such parts and put them back. They have no size until the next frame.
       if ([...sources.values()].some((el) => getComputedStyle(el).contentVisibility === 'auto'))
         await painted()
+      if (!left)
+        for (const [el, source] of sources) if (el instanceof HTMLElement) keepGenerated(el, source, silent)
       // A rule such as `span::after` would add its content once more, to the element that already has it.
       for (const generated of clone?.querySelectorAll('[data-snapdom-pseudo]') ?? [])
         for (const side of ['before', 'after']) generated.setAttribute('data-snapdom-has-' + side, '1')

@@ -1,4 +1,5 @@
 import { FigmaError } from '#src/figma/error.ts'
+import { isBlock } from '#src/figma/split.ts'
 
 const shadowHost = (el: Element) => (el.getRootNode() as ShadowRoot).host as Element | undefined
 
@@ -82,6 +83,30 @@ function closures(root: Element) {
   return found
 }
 
+export function scaleFactors(scale: string) {
+  const [x, y = x] = scale === 'none' ? [1] : scale.split(' ').map(Number)
+  return [x, y]
+}
+
+export const scaled = (scale: { x: number; y: number } | null) =>
+  scale !== null && (scale.x !== 1 || scale.y !== 1)
+
+/** The scale of the missing ancestors. A turn or reflection still makes masks uncertain. */
+export function outsideScale(root: Element) {
+  let x = 1
+  let y = 1
+  for (let node = above(root); node; node = above(node)) {
+    const { transform, rotate, scale, display } = getComputedStyle(node)
+    const { is2D, a, b, c, d } = new DOMMatrix(transform === 'none' ? '' : transform)
+    if (!is2D || b || c || a <= 0 || d <= 0 || rotate !== 'none' || scale.includes('-')) return null
+    if (display === 'contents' || display === 'inline') continue
+    const [across, down] = scaleFactors(scale)
+    x *= a * across
+    y *= d * down
+  }
+  return x > 0 && y > 0 ? { x, y } : null
+}
+
 /** Narrow a page to the picked elements, keeping their common ancestors for position. */
 export function scope(selected: Element[], hidden: Set<Element>) {
   const picked = new Set(
@@ -98,6 +123,19 @@ export function scope(selected: Element[], hidden: Set<Element>) {
     getComputedStyle(el).display !== 'contents' && [...picked].every((part) => el.contains(part))
   while (root && !holds(root)) root = root.parentElement!
   if (!root) throw new FigmaError('figmaEmpty')
+
+  // A wrapped inline needs its line box. A single line needs it too if the block scales it,
+  // since a transform on the inline itself would have no effect.
+  if (
+    getComputedStyle(root).display === 'inline' &&
+    !root.matches('img,svg,canvas,video,input,select,textarea') &&
+    (root.getClientRects().length > 1 || scaled(outsideScale(root))) &&
+    !root.shadowRoot &&
+    ![...root.querySelectorAll('*')].some(isBlock)
+  ) {
+    while (root.parentElement && /^(inline|contents)$/.test(getComputedStyle(root).display))
+      root = root.parentElement
+  }
 
   const ancestors = new Set<Element>([root])
   for (const el of picked)

@@ -3,7 +3,7 @@ import { redraw } from '#src/figma/drawing.ts'
 import { layouts, type Layout } from '#src/figma/layout.ts'
 import { hides, holds, inside, type Part } from '#src/figma/masked.ts'
 import { reach, reshape } from '#src/figma/reshape.ts'
-import { above, cut, holding, invisible } from '#src/figma/scope.ts'
+import { above, cut, holding, invisible, outsideScale, scaleFactors, scaled } from '#src/figma/scope.ts'
 import { drawingPlaces, drawn, straighten } from '#src/figma/turn.ts'
 import type { Box } from '#src/model/geometry.ts'
 
@@ -31,23 +31,18 @@ function laid(source: Element, copy: Element, pseudo: string) {
   )
 }
 
-/** Whether something above the root turns or mirrors it. The copy knows nothing about that. */
-function turned(root: Element) {
-  for (let node = above(root); node; node = above(node)) {
-    const { transform, rotate, scale } = getComputedStyle(node)
-    const { is2D, a, b, c, d } = new DOMMatrix(transform === 'none' ? '' : transform)
-    if (!is2D || b || c || a <= 0 || d <= 0 || rotate !== 'none' || scale.includes('-')) return true
-  }
-  return false
-}
-
 /** The exporter zooms the copy as the page does, but styles tell sizes without that. */
-function unzoom(top: Element) {
+function sizeCanvas(top: Element, scale: ReturnType<typeof outsideScale>) {
   const holder = top.parentElement!
   const zoom = holder.currentCSSZoom ?? 1
-  if (zoom === 1) return
+  if (zoom === 1 && !scaled(scale)) return
   const { x, y } = top.getBoundingClientRect()
-  holder.style.setProperty('zoom', `${+getComputedStyle(holder).zoom / zoom}`, 'important')
+  if (zoom !== 1) holder.style.setProperty('zoom', `${+getComputedStyle(holder).zoom / zoom}`, 'important')
+  if (scale && scaled(scale) && (top instanceof HTMLElement || top instanceof SVGSVGElement)) {
+    const [across, down] = scaleFactors(getComputedStyle(top).scale)
+    top.style.setProperty('scale', `${scale.x * across} ${scale.y * down}`, 'important')
+    top.style.setProperty('transform-origin', '0 0', 'important')
+  }
   const now = top.getBoundingClientRect()
   const { marginLeft, marginTop } = getComputedStyle(holder)
   holder.style.setProperty('margin-left', `${parseFloat(marginLeft) + x - now.x}px`, 'important')
@@ -153,9 +148,12 @@ export function omission(
       const [[top, root]] = sources
       if (el === top) {
         if (!area) {
-          unzoom(top)
+          const scale = outsideScale(root)
+          sizeCanvas(top, scale)
           copies = new Map([...sources].map(([copy, source]) => [source, copy]))
-          astray = turned(root)
+          astray =
+            scale === null ||
+            parts.some(({ el, masks }) => masks.length && el !== root && outsideScale(el) === null)
         }
         // The markers of lists are there only while the exporter draws.
         for (const generated of top.querySelectorAll<HTMLElement>('[data-snapdom-pseudo]')) {

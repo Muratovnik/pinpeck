@@ -44,6 +44,18 @@ const body = `<!doctype html><title>Shop</title>
   #switch { display: flex; width: 200px }
   #switch i { width: 40px; height: 20px; margin: auto; transform: scale(0.8); background: gray }
   #row { display: flex; justify-content: flex-end; margin-top: 70px; border-left: 4px solid }
+  #percent div { height: 50%; background: silver }
+  #canvas { transform: scale(.6); transform-origin: 0 0 }
+  #canvas div { width: 300px; padding: 8px }
+  #canvas p { scale: 1.5 }
+  #large { scale: 1.25; transform-origin: 0 0; width: 120px }
+  #badge { font-family: Arial, 'Shop Icons' }
+  #badge::before { content: '+' }
+  #badge::after { content: 'шт.' }
+  #cleared::before, #cleared::after { content: ' '; display: table }
+  #cleared::after { clear: both }
+  #sizes { width: 300px; border-collapse: collapse }
+  #sizes td { padding: 0 }
 </style>
 <main>
   <div id="grid"><b>Чашка</b><span>Белая</span><i>Скрытая строка</i><b>Блюдце</b><span>Синее</span></div>
@@ -63,6 +75,14 @@ const body = `<!doctype html><title>Shop</title>
   <div id="switch"><b>Да</b><i></i><b>Нет</b></div>
   <div id="around"><p>Чужое</p><p id="first">Первое</p><div id="row"><i>Рядом</i><p id="second">Второе</p></div></div>
 </main>
+<div id="percent"><div>Половина</div></div>
+<div id="canvas"><div><p><span>Крупнее</span></p></div></div>
+<p style="width: 200px">Набор: <span id="part">две тарелки, две чашки и два блюдца</span></p>
+<div id="large"><span>Крупнее</span></div>
+<div id="badge">10</div>
+<div id="cleared"><div style="float: left">Подпись</div></div>
+<div id="gap"><p>Выше</p><div style="height: 0; overflow: hidden; margin: 16px 0"></div><p>Ниже</p></div>
+<table id="sizes"><tr><td><div style="box-sizing: content-box; width: 100%; padding: 0 18px">Малый</div></td><td>Средний</td></tr></table>
 <script>document.querySelector('#scrolled').scrollTop = 24</script>`
 
 type Rect = { x: number; y: number; width: number; height: number }
@@ -108,6 +128,46 @@ export async function check({ browser }: Context) {
       const { x, y, width, height } = el.getBoundingClientRect()
       return { x, y, width, height }
     })
+
+  // A percentage of an automatic height starts to count when the copy gets a fixed height.
+  const [, fraction] = layers(await copy('#percent'))
+  near(fraction.rect.height, (await box('#percent div')).height, 'percentage height')
+
+  const part = await page.locator('#part').evaluate((el) => {
+    const rects = [...el.getClientRects()]
+    return { lines: rects.length, indent: rects[0].x - el.getBoundingClientRect().x, text: el.textContent }
+  })
+  assert.ok(part.lines > 1 && part.indent > 0)
+  const selected = await copy('#part')
+  assert.deepEqual(texts(selected), [part.text])
+  const words = layers(selected).find((one) => one.text === part.text)!
+  assert.equal(words.lineCount, part.lines)
+  near(words.firstLineOffset!, part.indent, 'start of the selection')
+
+  for (const selector of ['#canvas div', '#canvas p', '#canvas span', '#large span']) {
+    const live = await box(selector)
+    const result = await copy(selector)
+    const [frame] = layers(result)
+    for (const side of ['x', 'y', 'width', 'height'] as const)
+      near(frame.rect[side], live[side], selector + ' ' + side)
+    assert.deepEqual(texts(result), ['Крупнее'])
+  }
+
+  assert.deepEqual(texts(await copy('#badge')), ['+', '10', 'шт.'])
+  const cleared = layers(await copy('#cleared'))
+  assert.deepEqual(
+    cleared.flatMap(({ text }) => text ?? []),
+    ['Подпись'],
+  )
+  near(cleared[0].rect.height, (await box('#cleared')).height, 'clearing floats')
+
+  const below = layers(await copy('#gap')).filter(({ tag }) => tag === 'P')[1]
+  near(below.rect.y, (await box('#gap p:last-child')).y, 'margins around an empty block')
+
+  const cells = layers(await copy('#sizes')).filter(({ tag }) => tag === 'TD')
+  assert.equal(cells.length, 2)
+  near(cells[0].rect.width, (await box('#sizes td:first-child')).width, 'padded content')
+  near(cells[1].rect.x, (await box('#sizes td:last-child')).x, 'next column')
 
   const whole = await copy('main')
   const all = layers(whole)
