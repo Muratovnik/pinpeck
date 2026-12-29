@@ -117,16 +117,32 @@ function linesOf(block: Element) {
     const keeps = /^(preserve|break-spaces)/.test(getComputedStyle(node.parentElement!).whiteSpaceCollapse)
     const plain = isPlain(node.parentElement!)
     const part = inPart(node.parentElement!)
-    for (let i = 0; i < node.length; i++) {
-      if (keeps && node.data[i] === '\n') {
+    const { data } = node
+    const boxes = (from: number, to: number) => {
+      range.setStart(node, from)
+      range.setEnd(node, to)
+      return range.getClientRects()
+    }
+    // A word in one box contributes just its edges. A break inside it needs the exact offset.
+    for (const { index, 0: word } of data.matchAll(/\p{L}+|[\s\S]/gu)) {
+      if (keeps && word === '\n') {
         ended++
         continue
       }
-      range.setStart(node, i)
-      range.setEnd(node, i + 1)
-      const [rect] = range.getClientRects()
-      if (rect?.width && (node.data[i].trim() || keeps)) see(rect, node, i, plain, part)
-      before = node.data[i]
+      const end = index + word.length
+      if (keeps || word.trim()) {
+        const rects = boxes(index, end)
+        if (rects.length <= 1 || word.length === 1) {
+          if (rects[0]?.width) see(rects[0], node, index, plain, part)
+        } else {
+          for (let i = index; i < end; i++) {
+            const [rect] = boxes(i, i + 1)
+            if (rect?.width) see(rect, node, i, plain, part)
+            before = data[i]
+          }
+        }
+      }
+      before = data[end - 1]
     }
   }
   return lines
