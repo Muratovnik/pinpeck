@@ -336,6 +336,7 @@ function Install-Pinpeck {
                 $copies[0]
             }
             Set-PinpeckIntegration $legacy
+            if ($copies.Count -gt 1) { [void](Remove-PinpeckOldCopies) }
             Write-Host (Get-PinpeckText "Pinpeck $version is already installed." "Pinpeck $version уже установлен.")
             return
         }

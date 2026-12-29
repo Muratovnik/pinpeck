@@ -141,6 +141,8 @@ export async function checkCopies(base: string, install: Installer) {
   assert.ok(!existsSync(nested))
   for (const directory of [foreign, notes]) assert.ok(existsSync(join(directory, 'mine.txt')))
   assert.ok(existsSync(linked))
+  install([])
+  assert.ok(!existsSync(busy))
   becomeRelease(current, '6', {})
   install([])
   assert.ok(!existsSync(busy))
@@ -154,7 +156,7 @@ export async function checkCopies(base: string, install: Installer) {
   install([])
   assert.equal(digest(), latest)
   assert.ok(!readdirSync(base).some((name) => /^(removed|staging|download)-/.test(name)))
-  await checkRunning(base, install)
+  await checkRunning(base, install, [linked, foreign])
 }
 
 /** Start the MCP server of an installed copy with the database in `home`. */
@@ -172,7 +174,7 @@ async function connectAgent(current: string, home: string) {
 }
 
 /** An update goes through while an agent holds a client open and Explorer shows the folder. */
-async function checkRunning(base: string, install: Installer) {
+async function checkRunning(base: string, install: Installer, foreign: string[]) {
   const current = join(base, 'current')
   const digest = () => readFileSync(join(current, 'pinpeck.sha256'), 'utf8')
   const latest = digest()
@@ -203,10 +205,18 @@ async function checkRunning(base: string, install: Installer) {
     unlinkSync(join(current, 'files.sha256'))
     install([])
     assert.equal(digest(), latest)
+    becomeRelease(current, '9', {})
+    install([])
+    await answers(old)
   } finally {
     shown.close()
     await old.close()
   }
+  becomeRelease(current, 'a', {})
+  install([])
+  const retained = backups(base).filter((name) => !foreign.includes(join(base, name)))
+  assert.equal(retained.length, 1)
+  assert.equal(readFileSync(join(base, retained[0], 'pinpeck.sha256'), 'utf8'), 'a'.repeat(64))
 }
 
 function png() {
