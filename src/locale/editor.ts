@@ -231,7 +231,7 @@ export const en = {
 export const ru: Record<keyof typeof en, string> = {
   change: 'Изменить',
   reference: 'Образец',
-  keep: 'Сохранить',
+  keep: 'Не менять',
   both: 'Фрагмент и экран',
   detail: 'Фрагмент',
   viewport: 'Экран',

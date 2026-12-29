@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { type Context } from '#scripts/check-context.ts'
+import { eventually, type Context } from '#scripts/check-context.ts'
 
 export async function check({
   page,
@@ -10,6 +10,7 @@ export async function check({
   btn,
   comment,
   preview,
+  notes,
   clearSelection,
   count,
   drag,
@@ -148,4 +149,13 @@ export async function check({
   await language.selectOption('ru')
   await root.locator('article[lang=ru]').waitFor()
   await btn('mode', 'edit').click()
+
+  const role = btn('purpose')
+  await role.selectOption({ label: 'Не менять' })
+  assert.equal(await role.inputValue(), 'keep')
+  assert.match((await preview.locator('pre').textContent()) ?? '', /Не менять/)
+  assert.equal((await notes()).length, 0)
+  assert.equal((await btn('save').innerText()).trim(), 'Сохранить')
+  await btn('save').click()
+  await eventually(async () => (await notes()).length, 1)
 }
