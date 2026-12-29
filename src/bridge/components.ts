@@ -29,22 +29,25 @@ function read(selectors: string[]) {
 }
 
 const component = /\.(?:vue|svelte|astro|[jt]sx)$/i
-// The last `src`, because the projects of a user can lie in a folder of that name as well.
-const sources = /(?:^|\/)((?:(?:packages|apps)\/(?:[^/]+\/){1,2})?src\/(?!(?:.*\/)?src\/).*)$/
-const parts = /(?:^|\/)((?:packages|apps|app|pages|components|layouts|views)\/.*)$/
+const sourceFolders = new Set(['src', 'app', 'pages', 'components', 'layouts', 'views'])
 
-/**
- * The path of a component inside its project, from a path, an address or a call stack. What
- * stands before the project names the user and their folders.
- */
+/** A search hint from a component path, address or call stack. The page gives us no project root. */
 export function projectPath(value: string) {
   const calls = value
     .split('\n')
     .flatMap((line) => /^\s*at (?:.*? \()?(.+?):\d+:\d+\)?$/.exec(line)?.[1] ?? [])
   for (const place of calls.length ? calls : [value]) {
     const path = place.replace(/[?#].*$/, '').replaceAll('\\', '/')
-    if (!component.test(path) || path.includes('/node_modules/')) continue
-    const inside = (sources.exec(path) ?? parts.exec(path))?.[1] ?? path.slice(path.lastIndexOf('/') + 1)
+    if (!component.test(path)) continue
+    const parts = path.replace(/^(?:[\w+.-]+:)?\/\/[^/]*\//, '/').split('/')
+    if (parts.includes('node_modules')) continue
+
+    // Only a relative path can identify a workspace package. On disk, apps and packages
+    // can be personal folders. Start at the nearest source folder or use the filename.
+    const relative = /^(?:\.\/)?(?:apps|packages)\/[^/]+\/src\//.test(path) && !parts.includes('..')
+    const boundary = parts.findLastIndex((part) => part === '..' || part === 'apps' || part === 'packages')
+    const start = parts.findLastIndex((part) => sourceFolders.has(part))
+    const inside = relative ? path.replace(/^\.\//, '') : parts.slice(start > boundary ? start : -1).join('/')
     // The page sets this value, so only what a path consists of passes.
     if (/^[\p{L}\p{N}_@()[\]$.+~/ -]{1,200}$/u.test(inside)) return inside
   }
