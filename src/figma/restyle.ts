@@ -42,6 +42,12 @@ const measures = [
   `),
 ]
 
+function inCell(source: Element) {
+  for (let node = above(source); node; node = above(node))
+    if (getComputedStyle(node).display === 'table-cell') return true
+  return false
+}
+
 /** How much of the element shows through everything that it lies in. */
 function dimmed(el: Element) {
   let opacity = 1
@@ -64,6 +70,16 @@ export function restyle(root: Element, sources: Map<Element, Element>) {
     const [page, copy] = [getComputedStyle(source, pseudo), getComputedStyle(el)]
     const [asked, now] = pseudo ? [] : [source.computedStyleMap(), el.computedStyleMap()]
     for (const name of names) {
+      // In an automatic table a fixed width plus padding sets a new minimum for the column.
+      // Keep the percentage even when SnapDOM has written the measured width inline.
+      if (el.style.getPropertyValue(name)) {
+        if (name === 'width' && el !== root) {
+          const width = asked?.get(name)?.toString()
+          if (width?.includes('%') && page.display !== 'table-cell' && inCell(source))
+            lost.push([el, name, width])
+        }
+        continue
+      }
       const rule = asked && measures.includes(name)
       let value = rule ? asked.get(name)?.toString() : page.getPropertyValue(name)
       if (rule && name === 'width' && page.display === 'table-cell') value = page.width
@@ -74,8 +90,8 @@ export function restyle(root: Element, sources: Map<Element, Element>) {
         drawn && copy.getPropertyValue(drawn) === 'none' && page.getPropertyValue(drawn) !== 'none'
       const same =
         !pseudo && !wakes && value === (rule ? now?.get(name)?.toString() : copy.getPropertyValue(name))
-      // What the copy sets itself is there on purpose. The exporter gives the root its size.
-      if (!value || same || value.includes('url(') || el.style.getPropertyValue(name)) continue
+      // The exporter gives the root its size.
+      if (!value || same || value.includes('url(')) continue
       if (el !== root || !sizes.includes(name)) lost.push([el, name, value])
     }
     return lost
