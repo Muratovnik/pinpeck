@@ -112,7 +112,9 @@ The environment variable `PINPECK_HOME` names the folder of the database. Set it
 
 ## Access to sites and the network
 
-Pinpeck starts by itself only on `localhost` and `127.0.0.1`. On any other site Chrome gives it access to the tab when you click the icon or press a Pinpeck shortcut, until the tab goes to another site.
+The Pinpeck page script starts by itself only on `localhost` and `127.0.0.1`. On any other site Chrome gives it access to the tab when you click the icon or press a Pinpeck shortcut, until the tab goes to another site.
+
+Chrome counts the **Pinpeck** pane in DevTools as access to all sites. This permission comes with the pane and cannot be turned off separately. Pinpeck reads the selected element only when you click **Add to selection** and the editor is open in the inspected tab.
 
 The extension talks to the local service through Chrome (native messaging) with the Windows package, and through `127.0.0.1:43317` with a pairing key when you run from source. Two more requests go to the network:
 

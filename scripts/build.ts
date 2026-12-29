@@ -51,6 +51,7 @@ for (const [language, catalog] of Object.entries(messages)) {
 }
 const manifest: chrome.runtime.ManifestV3 = {
   manifest_version: 3,
+  devtools_page: 'devtools.html',
   name: checking ? 'Pinpeck · Test' : 'Pinpeck',
   version,
   icons,
@@ -77,6 +78,7 @@ const manifest: chrome.runtime.ManifestV3 = {
 // Classic extension scripts cannot import shared chunks. Keep each entry self-contained.
 const entries = {
   main: '#src/editor/main.ts',
+  devtools: '#src/bridge/devtools.ts',
   worker: '#src/bridge/worker.ts',
   panel: '#src/bridge/panel.ts',
   microphone: '#src/voice/microphone.ts',
@@ -184,6 +186,15 @@ await writeFile(
     .join('\n\n'),
 )
 await writeFile(resolve(outdir, 'manifest.json'), JSON.stringify(manifest, null, 2))
+await writeFile(
+  resolve(outdir, 'devtools.html'),
+  `<!doctype html>
+<html><meta charset="utf-8"><title>Pinpeck</title>
+<style>body{${surface}margin:0;padding:12px}${controls}
+button.primary{max-width:100%;height:auto;min-height:32px;white-space:normal;overflow-wrap:anywhere}
+[role=status]{margin-top:8px;color:var(--label)}</style>
+<body><button class="primary" hidden></button><div role="status"></div><script src="devtools.js"></script></body></html>`,
+)
 await writeFile(
   resolve(outdir, 'panel.html'),
   `<!doctype html>

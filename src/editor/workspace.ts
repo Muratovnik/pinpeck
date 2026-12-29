@@ -2466,6 +2466,13 @@ export function workspace(
     start,
     close,
     dispatch,
+    addElement(element: unknown) {
+      if (!started || !active() || canvas.inert || state.mode !== 'edit' || picker.drawing || shaper.busy)
+        return 'unavailable'
+      if (!(element instanceof Element) || !element.isConnected || element.ownerDocument !== document)
+        return 'invalid'
+      return picker.add(element)
+    },
     get surface() {
       return state.placement === 'panel' ? ('panel' as const) : ('page' as const)
     },

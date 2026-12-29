@@ -1,4 +1,10 @@
 export const en = {
+  devtoolsAdd: 'Add to selection',
+  devtoolsOpen: 'Open Pinpeck on this page first.',
+  devtoolsInvalid: 'Select a visible element of the main page in Elements.',
+  devtoolsUnavailable: 'Return to the note and turn on a selection tool.',
+  devtoolsSelected: 'Already selected.',
+  devtoolsAdded: 'Element added.',
   choose: 'Select an element or area',
   draftFailed: 'Could not save your draft.',
   draftSeparate:
@@ -86,6 +92,12 @@ export const en = {
 } as const
 
 export const ru: Record<keyof typeof en, string> = {
+  devtoolsAdd: 'Добавить в выделение',
+  devtoolsOpen: 'Сначала откройте Pinpeck на странице.',
+  devtoolsInvalid: 'Выберите в Elements видимый элемент основной страницы.',
+  devtoolsUnavailable: 'Вернитесь к заметке и включите инструмент выделения.',
+  devtoolsSelected: 'Элемент уже выделен.',
+  devtoolsAdded: 'Элемент добавлен.',
   choose: 'Выделить объект или область',
   draftFailed: 'Не удалось сохранить черновик.',
   draftSeparate:
