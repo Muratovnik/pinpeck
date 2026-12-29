@@ -1,7 +1,7 @@
 import { holding } from '#src/figma/scope.ts'
 import { optical } from '#src/figma/optical.ts'
 import { pen } from '#src/figma/pen.ts'
-import { clear } from '#src/figma/shadows.ts'
+import { clear, splitInk } from '#src/figma/shadows.ts'
 import { inLine, measured, placed, thin } from '#src/figma/split.ts'
 import { collapsed } from '#src/figma/table.ts'
 
@@ -329,6 +329,7 @@ export function layouts(
   return [root, ...root.querySelectorAll('*')].map((el, i) => {
     const style = getComputedStyle(el)
     const across = style.writingMode === 'horizontal-tb'
+    if (across && (style.textShadow !== 'none' || px(style.webkitTextStrokeWidth))) splitInk(el)
     const texts = [...el.childNodes].flatMap((node) => textLines(node, across, measured.has(el)))
     const stretched = el instanceof HTMLElement ? stretch(el, style) : {}
     const styles: Styles = {
@@ -343,7 +344,15 @@ export function layouts(
       if (own && own !== value) styles[name] = own
     }
     Object.assign(styles, borders(el, style))
-    if (texts.length) Object.assign(styles, decoration(el))
+    if (texts.length) {
+      Object.assign(styles, decoration(el))
+      if (style.textShadow !== 'none') styles.textShadow = style.textShadow
+      if (px(style.webkitTextStrokeWidth)) {
+        styles.webkitTextStrokeWidth = style.webkitTextStrokeWidth
+        styles.webkitTextStrokeColor = style.webkitTextStrokeColor
+      }
+    }
+    if (style.clipPath.startsWith('inset(') && el.textContent?.trim()) styles.clipPath = style.clipPath
     if (thin.has(el)) styles.lineHeight = thin.get(el)!
     if (spacing.has(el)) styles.letterSpacing = spacing.get(el)!
     // Figma shares out the room of automatic margins, but not beside a layer that is turned or scaled.

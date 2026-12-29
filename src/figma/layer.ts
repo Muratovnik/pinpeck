@@ -1,3 +1,4 @@
+import { underlay } from '#src/figma/shadows.ts'
 import type { Layout } from '#src/figma/layout.ts'
 import type { Box } from '#src/model/geometry.ts'
 
@@ -173,4 +174,187 @@ export function tellCorners(turns: Map<Layer, DOMMatrix>) {
     const { a, b, c, d } = turn
     Object.assign((layer.styles ??= {}), { transform: `matrix(${[a, b, c, d, 0, 0].join(', ')})` })
   }
+}
+
+/** Place formula parts at the browser's measured offsets. Figma has no MathML layout. */
+function formula(layer: Layer) {
+  const { styles = {}, rect, childNodes = [] } = layer
+  const children = childNodes.filter((one) => one.tag || one.text?.trim())
+  layer.childNodes = children
+  const tag = layer.tag
+  const root = tag === 'math'
+  layer.tag = root ? 'SPAN' : 'DIV'
+  const display = root && styles.display?.startsWith('inline') ? 'inline-block' : 'block'
+  layer.styles = {
+    ...styles,
+    ...size(rect.width, rect.height),
+    display,
+    overflow: 'visible',
+    whiteSpace: 'nowrap',
+  }
+  if (!styles.position || styles.position === 'static') layer.styles.position = 'relative'
+  if (tag === 'mi' && styles.textTransform === 'math-auto') {
+    layer.styles.fontStyle = 'italic'
+    delete layer.styles.textTransform
+  }
+  for (const [i, child] of children.entries()) {
+    if (child.tag) {
+      formula(child)
+      Object.assign(child.styles!, offset(child.rect, rect))
+    } else {
+      const wrapper = frame(layer, 'token' + i, child.rect, {
+        ...lettering(layer),
+        lineHeight: child.rect.height + 'px',
+        whiteSpace: 'nowrap',
+      })
+      wrapper.childNodes = [child]
+      children[i] = wrapper
+    }
+  }
+  const ink = styles.color ?? 'rgb(0, 0, 0)'
+  const thickness = Math.max(1, px(styles.fontSize) / 20)
+  const { x, y, width } = rect
+  if (tag === 'mfrac' && children.length === 2) {
+    const [above, below] = children.map((c) => c.rect)
+    const middle = (above.y + above.height + below.y) / 2
+    children.push(
+      frame(
+        layer,
+        'bar',
+        { x, y: middle - thickness / 2, width, height: thickness },
+        { backgroundColor: ink },
+      ),
+    )
+  }
+  if ((tag === 'msqrt' || tag === 'mroot') && children.length) {
+    const body = tag === 'mroot' ? children.slice(0, 1) : children
+    const left = Math.min(...body.map((c) => c.rect.x))
+    const top = Math.min(...body.map((c) => c.rect.y))
+    const height = Math.max(...body.map((c) => c.rect.y + c.rect.height)) - y
+    const wide = Math.min(left - x, height * 0.65)
+    const start = y + Math.max(0, top - y - thickness * 3)
+    const side = height - (start - y)
+    const radical = frame(
+      layer,
+      'root',
+      { x: left - wide, y: start, width: wide, height: side },
+      {
+        fontSize: side + 'px',
+        lineHeight: side + 'px',
+        color: ink,
+        fontFamily: 'Cambria Math, serif',
+      },
+    )
+    radical.childNodes = [
+      { nodeType: 3, id: radical.id + '-sign', rect: radical.rect, text: '√', lineCount: 1 },
+    ]
+    children.push(
+      radical,
+      frame(
+        layer,
+        'bar',
+        { x: left, y: start, width: x + width - left, height: thickness },
+        { backgroundColor: ink },
+      ),
+    )
+  }
+}
+
+function offset(rect: Layer['rect'], parent: Layer['rect']) {
+  return { position: 'absolute', left: rect.x - parent.x + 'px', top: rect.y - parent.y + 'px' }
+}
+function frame(layer: Layer, name: string, rect: Layer['rect'], extra: Record<string, string>): Layer {
+  return {
+    nodeType: 1,
+    id: layer.id + '-' + name,
+    tag: 'DIV',
+    rect,
+    attributes: {},
+    styles: { display: 'block', ...size(rect.width, rect.height), ...offset(rect, layer.rect), ...extra },
+    childNodes: [],
+  }
+}
+
+/** Keep the old box for the flow, and expose its contents through the smaller rounded window. */
+function inset(layer: Layer, path: string) {
+  const match = /^inset\(([-.\d%px ]+?)(?: round (.+))?\)$/.exec(path)
+  if (!match) return
+  const [a, b = a, c = a, d = b] = match[1].split(' ')
+  const { x, y, width, height } = layer.rect
+  const length = (s: string, w: number) => (s.endsWith('%') ? (px(s) * w) / 100 : px(s))
+  const [top, right, bottom, left] = [
+    length(a, height),
+    length(b, width),
+    length(c, height),
+    length(d, width),
+  ]
+  const shown = makeRoom(layer, 1)
+  if (shown.styles!.transform) {
+    layer.styles!.transform = shown.styles!.transform
+    delete shown.styles!.transform
+    layer.rect.quad = shown.rect.quad
+    delete shown.rect.quad
+  }
+  delete shown.styles!.clipPath
+  const w = width - left - right,
+    h = height - top - bottom
+  if (w <= 0 || h <= 0) {
+    layer.childNodes = []
+    return
+  }
+  const place = { x: x + left, y: y + top, width: w, height: h }
+  const window = frame(layer, 'clip', place, { overflow: 'hidden', overflowX: 'hidden', overflowY: 'hidden' })
+  if (match[2]) {
+    const radius = document.createElement('div').style
+    radius.borderRadius = match[2]
+    for (const key of [
+      'borderTopLeftRadius',
+      'borderTopRightRadius',
+      'borderBottomLeftRadius',
+      'borderBottomRightRadius',
+    ] as const)
+      window.styles![key] = radius[key]
+  }
+  Object.assign(shown.styles!, offset(shown.rect, place))
+  window.childNodes = [shown]
+  layer.childNodes = [window]
+}
+
+export function decorate(layer: Layer, picture: (url: string) => void) {
+  if (layer.tag === 'math') {
+    formula(layer)
+    return
+  }
+  const { styles, childNodes = [] } = layer
+  for (const child of childNodes) if (child.tag) decorate(child, picture)
+  if (!styles) return
+  if (styles.textShadow || styles.webkitTextStrokeWidth) {
+    const backdrop: Layer[] = []
+    for (const child of childNodes) {
+      if (!child.text?.trim() || (child.lineCount ?? 1) > 1) continue
+      const { x, y, width, height } = child.rect
+      const ink = underlay(child.text, width, height, styles)
+      if (!ink) continue
+      const { margin, w, h, url } = ink
+      const rect = { x: x - margin, y: y - margin, width: w, height: h }
+      const image = frame(layer, 'ink' + backdrop.length, rect, {
+        zIndex: '-1',
+        left: rect.x - layer.rect.x - px(styles.borderLeftWidth) + 'px',
+        top: rect.y - layer.rect.y - px(styles.borderTopWidth) + 'px',
+      })
+      image.tag = 'IMG'
+      image.attributes = { currentSrc: url }
+      picture(url)
+      backdrop.push(image)
+    }
+    if (backdrop.length) {
+      if (!styles.position || styles.position === 'static') styles.position = 'relative'
+      styles.zIndex ??= '0'
+      layer.childNodes = [...backdrop, ...childNodes]
+      delete styles.textShadow
+      delete styles.webkitTextStrokeWidth
+      delete styles.webkitTextStrokeColor
+    }
+  }
+  if (styles.clipPath?.startsWith('inset(') && layer.tag !== 'IMG') inset(layer, styles.clipPath)
 }
