@@ -10,6 +10,7 @@ import { redact } from '#src/figma/redact.ts'
 import { scope } from '#src/figma/scope.ts'
 import { intercept } from '#src/figma/sink.ts'
 import { cleanSvgText, frame, withoutFonts } from '#src/figma/svg.ts'
+import { standalone } from '#src/figma/standalone.ts'
 import { turns } from '#src/figma/turns.ts'
 
 /**
@@ -81,7 +82,9 @@ async function convert(parts: Part[]): Promise<FigmaCopy> {
     putBack()
     const area = reach()
     if (Math.min(area.w, area.h) <= smallest) throw new FigmaError('figmaEmpty')
-    const svg = frame(withoutFonts(cleanSvgText(await shot.toVector())), area)
+    const [[top]] = sources
+    const draw = parts.some(({ masks }) => masks.length) ? exclude : standalone(top, exclude)
+    const svg = frame(withoutFonts(cleanSvgText(await shot.toVector({ exclude: draw }))), area)
     return { html, svg, masked: left.size + hidden.size + pictures.size > 0 }
   } catch (error) {
     throw error instanceof FigmaError ? error : new FigmaError('figmaFailed', error)

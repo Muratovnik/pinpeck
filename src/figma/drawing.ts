@@ -6,7 +6,7 @@ import { px, type Halved } from '#src/figma/split.ts'
 type Point = { x: number; y: number }
 type Framed = SVGSVGElement | SVGSymbolElement | SVGMarkerElement
 
-const make = (name: string, attributes: Record<string, string | number> = {}) => {
+export const make = (name: string, attributes: Record<string, string | number> = {}) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', name) as SVGGraphicsElement
   for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, `${value}`)
   return el
