@@ -1,3 +1,4 @@
+import { sampleAnimations } from '#src/editor/animation.ts'
 import { observePage } from '#src/editor/observe.ts'
 import { language, setLanguage, t } from '#src/locale/index.ts'
 import { client } from '#src/bridge/client.ts'
@@ -133,6 +134,7 @@ export function workspace(
   let stopSteps: (() => void) | undefined
   let finished = false
   let saving = false
+  let animation: AbortController | undefined
   // The page when it was frozen. What is under the picture goes on.
   let frozen: Survey | undefined
   let deferredResize = false
@@ -562,6 +564,15 @@ export function workspace(
       (photos.images.length > 0 || (state.shot === 'off' && (!preservePictures || !photos.edited)))
     state.canSave = finished && !state.awaiting && !state.voice && !state.readingFiles && !state.markupOpen
     state.canAddMoment = state.canSave && !state.conflict && Math.max(1, frames.length) < MAX_MOMENTS
+    state.canAnimate =
+      state.canAddMoment &&
+      !state.busy &&
+      !frames.length &&
+      !state.frozen &&
+      !preservePictures &&
+      !maskLost &&
+      !state.interacting &&
+      photos.images.length > 0
     state.canLeaveMoment = finished && !state.voice && !state.markupOpen
     state.keepsMoment = !state.at && !!frames[1]?.moment.page
     state.lead = state.at ? lead : undefined
@@ -1215,6 +1226,68 @@ export function workspace(
     selectionChanged()
     canvas.focus({ preventScroll: true })
   }
+  async function captureAnimation() {
+    await naming
+    if (!active() || !state.canAnimate || state.busy || document.hidden) return
+    const { bounds, viewport: size, title, page: address } = moment()
+    const masks = photos.masks
+    const captured: Frame[] = []
+    const cancel = new AbortController()
+    animation = cancel
+    const run = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(20000)])
+    const interrupt = () => cancel.abort(new CaptureError(t('app.captureChanged')))
+    document.addEventListener('visibilitychange', interrupt, { signal: run })
+    document.addEventListener('scroll', interrupt, { capture: true, signal: run })
+    window.addEventListener('resize', interrupt, { signal: run })
+    occupy()
+    state.status = ''
+    try {
+      await sampleAnimations(observation.animations(), run, async (ms, index) => {
+        state.capturingAnimation = t('editor.capturingAnimation', {
+          number: index + 1,
+          total: MAX_MOMENTS - 1,
+        })
+        render()
+        const views = await photos.animationFrame(run)
+        run.throwIfAborted()
+        captured.push({
+          masks,
+          thumb: (await miniature(views[0].image)).url,
+          moment: {
+            title,
+            bounds,
+            ...(address && { page: address }),
+            viewport: size,
+            subjects: [],
+            comment: t('editor.animationTime', { time: +ms.toFixed(2) }),
+            details: '',
+            pictures: views.map(({ image }) => image),
+            markup: {
+              pins: [],
+              baseDetails: '',
+              frames: views.map(({ image, area }) => ({ view: image.view, area })),
+            },
+          },
+        })
+      })
+      run.throwIfAborted()
+    } catch (error) {
+      if (error instanceof CaptureError) state.status = error.message
+      else if (!cancel.signal.aborted) state.status = t('app.unavailable')
+      return
+    } finally {
+      cancel.abort()
+      animation = undefined
+      state.capturingAnimation = undefined
+      release()
+      render()
+    }
+    if (!active()) return
+    stash()
+    frames.push(...captured)
+    await openMoment(1)
+    void persist()
+  }
   async function removeMoment() {
     frames = without(frames, state.at, difference)
     await openMoment(Math.min(state.at, frames.length - 1))
@@ -1450,6 +1523,7 @@ export function workspace(
   async function apply(a: EditorAction) {
     if (!active()) return
     if (state.busy) {
+      if (a.type === 'cancelAnimation') animation?.abort()
       if (a.type === 'mode') waiting = a
       return
     }
@@ -1506,6 +1580,8 @@ export function workspace(
       case 'updated':
         state.updated = true
         return render()
+      case 'captureAnimation':
+        return captureAnimation()
       case 'addMoment':
         if (!state.canAddMoment || (!kept() && lost())) return
         await naming
@@ -2012,6 +2088,7 @@ export function workspace(
     if (e.key === 'Escape') {
       e.preventDefault()
       if (state.voice) return voice.finish(true)
+      if (animation) return animation.abort()
       if (state.busy || shaper.escape()) return
       if (state.mode !== 'edit') dispatch({ type: 'mode', value: 'edit' })
       else if (state.modifying) modify(false)

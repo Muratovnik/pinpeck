@@ -870,6 +870,10 @@ export function createStudio(
       changed()
     },
     close,
+    animationFrame(pixels: ImageBitmap) {
+      const masked = { ...initial(), marks: state.marks.filter((mark) => mark.kind === 'mask') }
+      return views(shot).map((view) => exportPicture(pixels, viewport, bounds(view), [], masked, view))
+    },
     async images() {
       return views(shot).map((v) => picture(v).image)
     },

@@ -288,6 +288,21 @@ export function captures(
       }
       queue()
     },
+    async animationFrame(run: AbortSignal) {
+      const current = studio
+      if (!current || archive || frozen || taken !== scale()) throw new CaptureError(t('app.captureChanged'))
+      const pixels = await shoot(host, signal, {
+        turn: () => !run.aborted,
+        taking: () => run.throwIfAborted(),
+      })
+      try {
+        run.throwIfAborted()
+        if (current !== studio || taken !== scale()) throw new CaptureError(t('app.captureChanged'))
+        return current.animationFrame(pixels)
+      } finally {
+        pixels.close()
+      }
+    },
     get edited() {
       return !!studio?.edited
     },

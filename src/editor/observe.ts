@@ -121,14 +121,18 @@ export function observePage(
     },
     { once: true },
   )
+  const animations = () => [document, ...trees].flatMap((tree) => tree.getAnimations())
   const running = () =>
-    [document, ...trees]
-      .flatMap((tree) => tree.getAnimations())
+    animations()
       .filter((animation) => animation.playState === 'running')
       .map(shown)
   let pictured: Running[] = []
   return {
     observeTargets,
+    animations() {
+      enter()
+      return [...new Set(animations())]
+    },
     /** The page is about to be pictured as it is now. */
     remember() {
       pictured = running()

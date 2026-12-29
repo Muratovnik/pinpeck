@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit'
-import { Camera, ChevronRight, Diff, ImagePlus, Plus, Trash2, X, type IconNode } from 'lucide'
+import { Camera, ChevronRight, Diff, Film, ImagePlus, Plus, Trash2, X, type IconNode } from 'lucide'
 import type { EditorAction, EditorState } from '#src/editor/state.ts'
 import { changeText, stepText } from '#src/inspect/story.ts'
 import { t } from '#src/locale/index.ts'
@@ -23,9 +23,19 @@ const steps = ({ lead, awaiting }: EditorState) =>
 export function firstMoment(s: EditorState, button: Button) {
   if (s.moments.length || !(s.bounds || s.savedPictures)) return nothing
   const label = t('editor.addMoment')
+  const progress = s.capturingAnimation
+  const animation = t(progress ? 'editor.cancelMoment' : 'editor.captureAnimation')
   return html`<div title=${t('editor.addMomentHint')}>
-    ${button({ type: 'addMoment' }, label, ImagePlus, { text: label, cls: 'moment-add', disabled: !s.canAddMoment })}
-  </div>`
+      ${button({ type: 'addMoment' }, label, ImagePlus, { text: label, cls: 'moment-add', disabled: s.busy || !s.canAddMoment })}
+    </div>
+    ${
+      s.canAnimate || progress
+        ? html`<div class="row">
+            ${button({ type: progress ? 'cancelAnimation' : 'captureAnimation' }, animation, progress ? X : Film, { text: animation, cls: 'moment-add' })}
+            ${progress ? html`<span role="status" class="small">${progress}</span>` : nothing}
+          </div>`
+        : nothing
+    }`
 }
 
 /** The moments of the note in order, and what led to the open one. */
