@@ -108,7 +108,7 @@ test('repeated activation, late panel connection, replacement and disconnect', a
 
     // Closing before the panel script loads leaves neither a port nor a Chrome close event.
     probes.length = 0
-    t.mock.timers.enable({ apis: ['setTimeout'] })
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'] })
     const sample = async () => {
       t.mock.timers.tick(1000)
       await new Promise<void>((resolve) => setImmediate(resolve))
@@ -117,8 +117,8 @@ test('repeated activation, late panel connection, replacement and disconnect', a
     await sample()
     assert.equal(disconnected, 1, 'not created yet')
     open = true
-    client.publish(current, 4)
     await sample()
+    assert.equal(disconnected, 1, 'the document appeared without another render')
     open = false
     await sample()
     assert.equal(disconnected, 2, 'closed while loading')
@@ -139,6 +139,21 @@ test('repeated activation, late panel connection, replacement and disconnect', a
     await sample()
     assert.equal(disconnected, 2)
     assert.equal(panel(getURL('panel.html?tab=11')).states.at(-1)?.visit, 6)
+    client.closePanel()
+
+    // The entire lifetime of the document can fall between two probes.
+    client.publish(current, 7)
+    await sample()
+    assert.equal(disconnected, 2)
+    for (let i = 0; i < 4; i++) await sample()
+    assert.equal(disconnected, 3, 'closed before the first positive reply')
+    assert.deepEqual(panel(getURL('panel.html?tab=11')).states, [])
+    client.closePanel()
+
+    open = true
+    client.publish(current, 8)
+    for (let i = 0; i < 6; i++) await sample()
+    assert.equal(panel(getURL('panel.html?tab=11')).states.at(-1)?.visit, 8, 'slow panel script')
     client.closePanel()
   } finally {
     Reflect.deleteProperty(globalThis, 'chrome')
