@@ -118,10 +118,15 @@ function linesOf(block: Element) {
     const plain = isPlain(node.parentElement!)
     const part = inPart(node.parentElement!)
     const { data } = node
-    const boxes = (from: number, to: number) => {
+    const measure = (from: number, to: number) => {
       range.setStart(node, from)
       range.setEnd(node, to)
-      return range.getClientRects()
+      const [first, next] = range.getClientRects()
+      if (next && to > from + 1) return false
+      // The first letter after a hyphen can also have the box of that hyphen on the line above.
+      const rect = next && next.top > first.top + 1 ? next : first
+      if (rect?.width) see(rect, node, from, plain, part)
+      return true
     }
     // A word in one box contributes just its edges. A break inside it needs the exact offset.
     for (const { index, 0: word } of data.matchAll(/\p{L}+|[\s\S]/gu)) {
@@ -130,16 +135,10 @@ function linesOf(block: Element) {
         continue
       }
       const end = index + word.length
-      if (keeps || word.trim()) {
-        const rects = boxes(index, end)
-        if (rects.length <= 1 || word.length === 1) {
-          if (rects[0]?.width) see(rects[0], node, index, plain, part)
-        } else {
-          for (let i = index; i < end; i++) {
-            const [rect] = boxes(i, i + 1)
-            if (rect?.width) see(rect, node, i, plain, part)
-            before = data[i]
-          }
+      if ((keeps || word.trim()) && !measure(index, end)) {
+        for (let i = index; i < end; i++) {
+          measure(i, i + 1)
+          before = data[i]
         }
       }
       before = data[end - 1]
