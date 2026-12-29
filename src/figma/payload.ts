@@ -1,7 +1,7 @@
 import { FigmaError } from '#src/figma/error.ts'
 import { arrange } from '#src/figma/arrange.ts'
 import { families, fontName, type Families } from '#src/figma/families.ts'
-import type { Layer } from '#src/figma/layer.ts'
+import { decorate, type Layer } from '#src/figma/layer.ts'
 import type { Layout } from '#src/figma/layout.ts'
 import { cleanPicture, decodeText, encodeText } from '#src/figma/svg.ts'
 
@@ -81,6 +81,15 @@ export function cleanHtml(html: string, layouts: Layout[]) {
     page.documentTitle = ''
     const fonts = families()
     arrange(page.root, layouts, fonts)
+    decorate(page.root, (url) => {
+      page.assets[url] = {
+        url,
+        blob: {
+          type: 'image/png',
+          base64Blob: url.replace('data:image/png', 'data:application/octet-stream'),
+        },
+      }
+    })
     cleanLayer(page.root)
     const { width, height } = page.root.rect
     page.documentRect = page.viewportRect = { x: 0, y: 0, width, height }
