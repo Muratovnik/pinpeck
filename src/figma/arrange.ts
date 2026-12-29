@@ -1,6 +1,7 @@
 import { box, lettering, px, size, straightened, tellCorners, turned, type Layer } from '#src/figma/layer.ts'
 import type { Families } from '#src/figma/families.ts'
-import { mark, type Layout } from '#src/figma/layout.ts'
+import { mark, type Layout, type Styles } from '#src/figma/layout.ts'
+import { pen } from '#src/figma/pen.ts'
 import { clear } from '#src/figma/shadows.ts'
 import { clip, union, type Box } from '#src/model/geometry.ts'
 
@@ -95,7 +96,7 @@ const isPoint = (layer: Layer): boolean =>
 const inline = ({ tag, styles }: Layer) => !tag || /^(inline|ruby|contents)/.test(styles?.display ?? '')
 /** Whether an inline element is a box of its own. */
 const dressed = ({ styles = {} }: Layer) =>
-  !clear(styles.backgroundColor ?? 'transparent') ||
+  !clear(styles.backgroundColor ?? 'rgba(0, 0, 0, 0)') ||
   (styles.backgroundImage ?? 'none') !== 'none' ||
   ['Top', 'Right', 'Bottom', 'Left'].some((s) => px(styles[`padding${s}`]) || px(styles[`border${s}Width`]))
 const written = (layer: Layer | undefined): boolean =>
@@ -132,11 +133,175 @@ function loosen(text: Layer, align = 'left') {
   if (text.firstLineOffset) text.firstLineOffset += before
 }
 
+type Words = Map<Layer, NonNullable<Layout['texts'][number]['words']>>
+
+function anchored(holder: Layer, id: string, text: string, rect: Layer['rect'], styles: Styles) {
+  const piece = extra(holder, id, rect, {
+    ...styles,
+    display: 'block',
+    textIndent: '0px',
+    whiteSpace: 'nowrap',
+    textAlign: 'left',
+    lineHeight: `${rect.height}px`,
+  })
+  piece.childNodes = [{ nodeType: 3, id: piece.id + '-text', text, rect, lineCount: 1 }]
+  pin(piece, holder)
+  return piece
+}
+
+function contain(styles: Styles) {
+  if (!styles.position || styles.position === 'static') styles.position = 'relative'
+}
+
+/** Reflow loses the space between justified words and can put a note inside a neighbouring run. */
+function separateWords(layer: Layer, words: Words, known: Map<Layer, Layout>) {
+  const pieces: Layer[] = []
+  const ink = (part: Layer) => ({
+    ...lettering(part),
+    ...Object.fromEntries(
+      Object.entries(part.styles ?? {}).filter(([name]) =>
+        /^(textDecoration|textShadow|webkitTextStroke)/.test(name),
+      ),
+    ),
+  })
+  const visit = (child: Layer, styles: Styles): boolean => {
+    if (blank(child) || child.tag === 'BR') return true
+    if (child.tag) {
+      if (
+        !inline(child) ||
+        dressed(child) ||
+        known.get(child)?.turn ||
+        known.get(child)?.part ||
+        loose(child)
+      )
+        return false
+      const inner = { ...styles, ...ink(child) }
+      if (child.styles?.opacity) inner.opacity = String(+(styles.opacity ?? 1) * +child.styles.opacity)
+      return !!child.childNodes?.length && child.childNodes.every((one) => visit(one, inner))
+    }
+    const parts = words.get(child)
+    if (!parts) return false
+    for (const { from, to, rect } of parts) {
+      const { x, y, width, height } = rect
+      const place = { x: child.rect.x + x, y: child.rect.y + y, width, height }
+      pieces.push(anchored(layer, 'word-' + pieces.length, child.text!.slice(from, to), place, styles))
+    }
+    return true
+  }
+  const styles = layer.styles!
+  const outer = ink(layer)
+  if (!layer.childNodes?.every((child) => visit(child, outer)) || !pieces.length) return
+  layer.childNodes = pieces
+  contain(styles)
+  Object.assign(styles, size(layer.rect.width, layer.rect.height))
+}
+
+/** The browser gives an odd spare pixel to the bottom of the line. Leave the measured gaps on their sides. */
+function heading(layer: Layer) {
+  const styles = layer.styles!
+  const [text, more] = layer.childNodes!
+  if (!text?.text || more || text.lineCount !== 1 || styles.writingMode || styles.display !== 'block') return
+  const top = text.rect.y - layer.rect.y - px(styles.paddingTop) - px(styles.borderTopWidth)
+  const bottom =
+    layer.rect.y +
+    layer.rect.height -
+    text.rect.y -
+    text.rect.height -
+    px(styles.paddingBottom) -
+    px(styles.borderBottomWidth)
+  if (
+    Math.abs(bottom - top - 1) > 0.03 ||
+    Math.abs(px(styles.lineHeight) - text.rect.height - top - bottom) > 0.03
+  )
+    return
+  const line = extra(layer, 'heading', text.rect, {
+    ...lettering(layer),
+    display: 'block',
+    lineHeight: `${text.rect.height}px`,
+    marginTop: `${top}px`,
+    marginBottom: `${bottom}px`,
+  })
+  line.childNodes = [text]
+  styles.display = 'flow-root'
+  layer.childNodes = [line]
+}
+
+/** An auto-height paragraph can still grow with a replacement font. Undo only the rounded last pixel. */
+function fractional(layer: Layer) {
+  const styles = layer.styles!
+  const step = px(styles.lineHeight)
+  if (!step || Number.isInteger(step) || (styles.height && styles.height !== 'auto')) return
+  const lines = layer.childNodes!
+  if (!lines.some(written) || !lines.every((one) => !one.tag || written(one) || one.tag === 'BR')) return
+  const height =
+    layer.rect.height -
+    ['Top', 'Bottom'].reduce(
+      (sum, side) => sum + px(styles['padding' + side]) + px(styles['border' + side + 'Width']),
+      0,
+    )
+  const count = Math.round(height / step)
+  if (!count || Math.abs(height - count * step) > 0.02 * count) return
+  const loss = Math.ceil(count * step) - height
+  if (loss > 0.01 && loss < 1) styles.marginBottom = `${px(styles.marginBottom) - loss}px`
+}
+
+function measure(text: string, styles: Styles) {
+  const { fontFamily, fontSize, fontStyle, fontWeight, letterSpacing = 'normal' } = styles
+  const metrics = pen({ fontFamily, fontSize, fontStyle, fontWeight, letterSpacing })?.measureText(text)
+  if (!metrics) return
+  return { width: metrics.width, height: metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent }
+}
+
+function hint(layer: Layer, placeholder: Styles) {
+  const text = layer.attributes?.placeholder
+  if (!text || layer.tag !== 'INPUT' || layer.styles?.textAlign !== 'right') return
+  const { x, y, width, height } = layer.rect
+  const styles = layer.styles
+  const bounds = measure(text, placeholder)
+  if (!bounds) return
+  const place = {
+    x: x + width - px(styles.borderRightWidth) - px(styles.paddingRight) - bounds.width,
+    y: y + (height - bounds.height) / 2,
+    ...bounds,
+  }
+  layer.tag = 'DIV'
+  delete layer.attributes!.placeholder
+  delete layer.attributes!.type
+  delete layer.pseudoElementStyles
+  delete styles.appearance
+  Object.assign(styles, size(width, height))
+  contain(styles)
+  layer.childNodes = [anchored(layer, 'hint', text, place, { ...placeholder, direction: 'rtl' })]
+}
+
+/** The page already numbered every item before the selection was taken. */
+function placeMarker(item: Layer, styles: Styles, mark: Styles) {
+  if (styles.listStylePosition === 'inside') return
+  const type = styles.listStyleType ?? 'disc'
+  const value = item.attributes?.value
+  const text = type === 'decimal' && value && /^-?\d+$/.test(value) ? value + '.' : type === 'disc' ? '•' : ''
+  const bounds = text && measure(text, mark)
+  if (!bounds) return
+  const { x, y, width } = item.rect
+  const gap = type === 'disc' ? px(mark.fontSize) * 0.45 : (measure(' ', mark)?.width ?? 0)
+  const top = y + px(styles.borderTopWidth) + px(styles.paddingTop)
+  const line = px(styles.lineHeight) || bounds.height
+  const place = {
+    x: x + width - px(styles.borderRightWidth) - px(styles.paddingRight) + gap,
+    y: top + (line - bounds.height) / 2,
+    ...bounds,
+  }
+  contain(styles)
+  styles.listStyleType = 'none'
+  delete item.pseudoElementStyles
+  item.childNodes!.push(anchored(item, 'marker', text, place, { ...mark, direction: 'rtl' }))
+}
+
 /** Add what decides about the place of a layer in Figma, and is missing in the exporter's copy. */
-function complete(layer: Layer, layouts: Layout[], known: Map<Layer, Layout>, fonts: Families) {
+function complete(layer: Layer, layouts: Layout[], known: Map<Layer, Layout>, fonts: Families, words: Words) {
   const { attributes = {} } = layer
   const layout = layouts[+(attributes[mark] ?? attributes.role)]
-  for (const child of layer.childNodes ?? []) complete(child, layouts, known, fonts)
+  for (const child of layer.childNodes ?? []) complete(child, layouts, known, fonts, words)
   const childNodes = (layer.childNodes =
     layer.childNodes?.filter((child) => known.get(child)?.part !== 'nothing') ?? [])
   if (layout) {
@@ -150,13 +315,30 @@ function complete(layer: Layer, layouts: Layout[], known: Map<Layer, Layout>, fo
     for (const child of childNodes) {
       const at = texts.findIndex(({ text }) => text === child.text)
       if (at < 0) continue
-      const { text, unseen, ...lines } = texts.splice(0, at + 1)[at]
+      const { text, unseen, words: pieces, ...lines } = texts.splice(0, at + 1)[at]
+      if (pieces)
+        words.set(
+          child,
+          pieces.map(({ from, to, rect }) => ({ from: from - unseen, to: to - unseen, rect })),
+        )
       Object.assign(child, { ...lines, text: text.slice(unseen) })
-      if ((child.lineCount ?? 1) > 1) loosen(child, layer.styles.textAlign)
+      if (!pieces && (child.lineCount ?? 1) > 1) loosen(child, layer.styles.textAlign)
     }
     joinSpaces(childNodes)
-    // Figma puts the cells of every table from the left to the right.
     const { direction, display = '' } = layer.styles
+    if (/^H[1-6]$/.test(layer.tag!) && !layout.trim) heading(layer)
+    if (direction === 'rtl' && placeholder && !layout.part) hint(layer, placeholder)
+    if (/^(block|flow-root|list-item|table-cell)$/.test(display)) {
+      if (
+        words.size &&
+        !layout.part &&
+        childNodes.some((one) => words.has(one) || one.styles?.display === 'inline')
+      )
+        separateWords(layer, words, known)
+      if (display !== 'table-cell') fractional(layer)
+    }
+    if (direction === 'rtl' && marker && !layout.part) placeMarker(layer, layer.styles, marker)
+    // Figma puts the cells of every table from the left to the right.
     if (direction === 'rtl' && /^table-(row|column-group)$/.test(display)) childNodes.reverse()
     if (display === 'table-cell' && childNodes.every(isPoint)) layer.childNodes = []
     if (!layer.rect.width && !layer.rect.height && !childNodes.every(isPoint)) {
@@ -282,7 +464,7 @@ function lift(layer: Layer, { layouts, turns }: Known, path: Layer[] = []) {
 /** Rebuild the exporter's layers, which have the looks of the page, so that Figma keeps their places. */
 export function arrange(root: Layer, layouts: Layout[], fonts: Families) {
   const all = new Map<Layer, Layout>()
-  complete(root, layouts, all, fonts)
+  complete(root, layouts, all, fonts, new Map())
   const turns = straightened(root, all)
   if (root.styles?.position === 'fixed') root.styles.position = 'relative'
   unfix(root)

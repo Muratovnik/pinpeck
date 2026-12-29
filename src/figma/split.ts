@@ -12,6 +12,9 @@ export const placed = new WeakSet<Element>()
 /** The line height that Figma has to know of an element, where the copy has another. */
 export const thin = new WeakMap<Element, string>()
 
+/** Elements whose words must be measured before Figma regroups them. */
+export const measured = new WeakSet<Element>()
+
 /** Move an absolute box to a place on the page. Its parent need not be what it is counted from. */
 export function put(el: HTMLElement, x: number, y: number) {
   for (const side of ['margin-left', 'margin-top']) el.style.setProperty(side, '0px', 'important')
